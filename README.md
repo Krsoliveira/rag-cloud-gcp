@@ -9,7 +9,7 @@
 
 Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organização, busca híbrida e conversa fundamentada sobre documentos pessoais (PDF, DOCX, TXT e Markdown). Construída com **arquitetura hexagonal** em Java 21 (Spring Boot), frontend React + TypeScript, **PostgreSQL 17 + pgvector** e integrações **Google Cloud** (Cloud Storage, Document AI, Cloud Tasks e Vertex AI).
 
-> **Estado atual:** Fase 1, **2A**, **CI/Segurança (SAST, DAST, Gitleaks, Semgrep, Trivy, SBOM CycloneDX)**, **2B (JWT, autorização por objeto, CORS, rate limiting, OpenAPI)** e **2C (pipeline de ingestão, validação *magic bytes*, extração PDF/DOCX/TXT/MD, chunking estruturado, adaptadores GCP + `local`, chat com *policy gate* e *golden set*)** implementados. Falta apenas o **2D** (frontend React/TS + prints/GIF).
+> **Estado atual:** Fase 1 e toda a **Fase 2 (2A, CI/Segurança + SBOM CycloneDX, 2B JWT/Segurança, 2C Pipeline/GCP/Golden Set e 2D Frontend React + TypeScript + Prints de demonstração)** implementados. Pronto para publicação no GitHub, configuração das proteções de branch ([ADR-0002](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md)) e deploy em staging/produção.
 
 ---
 
@@ -70,11 +70,19 @@ Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes est
 
 ## Demonstração visual
 
-> *Em construção na Fase 2.* Esta seção receberá capturas de tela e GIF do fluxo completo usando documentos 100% fictícios:
-> 1. Upload e processamento assíncrono (PDF nativo e escaneado com OCR)
-> 2. Inspeção de chunks gerados, tokens e metadados
-> 3. Busca híbrida (`pgvector` + `tsvector` + RRF)
-> 4. Chat multiusuário com citações verificáveis
+Capturas reais da interface React + TypeScript executando com documentos 100% fictícios:
+
+### Chat fundamentado com citações verificadas (tema claro)
+![Chat fundamentado com citações verificadas](docs/assets/demo-chat-citacoes-v1.png)
+
+### Upload, documentos indexados e inspetor de chunks (tema claro)
+![Documentos indexados e inspetor de chunks](docs/assets/demo-documentos-chunks-v1.png)
+
+### Busca híbrida — HNSW + tsvector PT-BR + RRF (tema escuro)
+![Busca híbrida com scores RRF, vetorial e lexical](docs/assets/demo-busca-hibrida-v1.png)
+
+### Responsividade mobile 390×844 (tema escuro)
+![Layout responsivo mobile no tema escuro](docs/assets/demo-mobile-dark-v1.png)
 
 ---
 
@@ -120,10 +128,19 @@ O pipeline em `.github/workflows/` e a metodologia de issues/labels estão docum
 
    Health checks disponíveis em `http://localhost:8080/health`, `/health/liveness` e `/health/readiness`.
 
-4. Execute formatação (Spotless), testes unitários, ArchUnit e integração real com Testcontainers (`pgvector/pgvector:pg17`, exige Docker ativo):
+4. Execute formatação (Spotless), testes unitários, ArchUnit, integração real com Testcontainers (`pgvector/pgvector:pg17`, exige Docker ativo), JaCoCo e geração da SBOM CycloneDX:
 
    ```bash
    mvn -f backend/pom.xml clean verify
+   ```
+
+5. Frontend React + TypeScript (em outro terminal):
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev        # http://localhost:5173 (proxy /api -> localhost:8080)
+   npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
    ```
 
 A lista completa e documentada de variáveis está em [`.env.example`](.env.example).
@@ -159,7 +176,7 @@ rag-cloud-gcp/
 - [x] **CI e segurança:** Workflows GitHub Actions fixados por SHA (Gitleaks, Semgrep, CodeQL, Trivy, Hadolint, SBOM, OWASP ZAP DAST, JaCoCo, higiene de PR e ADR-0002)
 - [x] **Fase 2B:** Autenticação JWT multiusuário, isolamento por objeto (`usuario_id`), CORS restrito, cabeçalhos de segurança e *rate limiting*
 - [x] **Fase 2C:** Pipeline de ingestão assíncrona, chunking estruturado, embeddings versionados, busca híbrida RRF, adaptadores GCP e *golden set* de avaliação offline
-- [ ] **Fase 2D:** Frontend React + TypeScript, CI rígido (build, lint, testes, Gitleaks, Semgrep/CodeQL, Trivy, SBOM) e capturas/GIF de demonstração
+- [x] **Fase 2D:** Frontend React + TypeScript, CI rígido (build, lint, testes, Gitleaks, Semgrep/CodeQL, Trivy, SBOM) e capturas/GIF de demonstração
 
 ---
 

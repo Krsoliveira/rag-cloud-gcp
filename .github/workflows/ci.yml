@@ -33,6 +33,27 @@ jobs:
       - name: Build, Spotless, ArchUnit, Testcontainers e JaCoCo
         run: mvn -B -f backend/pom.xml clean verify
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
   segredos:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -58,6 +79,8 @@ jobs:
         run: >-
           semgrep scan
           --config p/java
+          --config p/typescript
+          --config p/react
           --config p/owasp-top-ten
           --config p/secrets
           --config p/security-audit
@@ -73,21 +96,27 @@ jobs:
       contents: read
       security-events: write
       actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, javascript-typescript]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        if: matrix.language == 'java-kotlin'
         with:
           distribution: temurin
           java-version: '21'
       - uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
-          languages: java-kotlin
-          build-mode: manual
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
       - name: Compilar backend para analise CodeQL
+        if: matrix.language == 'java-kotlin'
         run: mvn -B -f backend/pom.xml -DskipTests compile
       - uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
-          category: '/language:java-kotlin'
+          category: '/language:${{ matrix.language }}'
 
   container-e-trivy:
     runs-on: ubuntu-latest
@@ -97,6 +126,10 @@ jobs:
       - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
         with:
           dockerfile: backend/Dockerfile
+          failure-threshold: warning
+      - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: frontend/Dockerfile
           failure-threshold: warning
       - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
