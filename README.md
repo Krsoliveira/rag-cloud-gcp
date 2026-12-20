@@ -1,7 +1,7 @@
 # rag-cloud-gcp
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17-pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google_Cloud-Vertex_AI-4285F4?style=flat-square&logo=googlecloud&logoColor=white)
@@ -9,7 +9,7 @@
 
 Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organização, busca híbrida e conversa fundamentada sobre documentos pessoais (PDF, DOCX, TXT e Markdown). Construída com **arquitetura hexagonal** em Java 21 (Spring Boot), frontend React + TypeScript, **PostgreSQL 17 + pgvector** e integrações **Google Cloud** (Cloud Storage, Document AI, Cloud Tasks e Vertex AI).
 
-> **Estado atual:** Fase 1 concluída (fundação, documentação de arquitetura, ADR-0001 e governança do repositório). A implementação do backend, schema `pgvector`, autenticação, frontend e pipeline de CI compõe a Fase 2.
+> **Estado atual:** Fase 1 e Incremento **2A** concluídos (esqueleto hexagonal Java 21 + Spring Boot 4.1, Docker Compose com `pgvector/pgvector:pg17`, migração Flyway `V1__schema_inicial.sql`, `/health`, RFC 9457, logs JSON + *correlation ID*, ArchUnit e testes de integração com Testcontainers). Os incrementos **2B** (JWT/autorização), **2C** (pipeline/GCP) e **2D** (frontend/CI) vêm a seguir.
 
 ---
 
@@ -87,7 +87,7 @@ Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes est
 
 ---
 
-## Configuração inicial e variáveis de ambiente
+## Execução local e testes (Incremento 2A)
 
 1. Copie o template de ambiente na raiz do projeto:
 
@@ -95,7 +95,27 @@ Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes est
    cp .env.example .env
    ```
 
-2. Preencha as variáveis conforme o modo desejado (`APP_CLOUD_PROVIDER=local` para execução local ou `gcp` para integração com Google Cloud). A lista completa e documentada está em [`.env.example`](.env.example).
+2. Suba o PostgreSQL 17 com `pgvector`:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Suba o backend (perfil `dev` ativado apenas via plugin local Maven):
+
+   ```bash
+   mvn -f backend/pom.xml spring-boot:run
+   ```
+
+   Health checks disponíveis em `http://localhost:8080/health`, `/health/liveness` e `/health/readiness`.
+
+4. Execute formatação (Spotless), testes unitários, ArchUnit e integração real com Testcontainers (`pgvector/pgvector:pg17`, exige Docker ativo):
+
+   ```bash
+   mvn -f backend/pom.xml clean verify
+   ```
+
+A lista completa e documentada de variáveis está em [`.env.example`](.env.example).
 
 > **Aviso de segurança:** nunca versione `.env`, chaves `*.json` de Service Account ou segredos reais.
 
@@ -124,7 +144,7 @@ rag-cloud-gcp/
 ## Roadmap
 
 - [x] **Fase 1:** Fundação do repositório, documentação de arquitetura, ADR-0001, templates GitHub e licença MIT
-- [ ] **Fase 2A:** Docker Compose (`pgvector/pgvector:pg17`), esqueleto hexagonal Java 21 + Spring Boot, Flyway V1, `/health`, RFC 9457, logs JSON, ArchUnit e Testcontainers
+- [x] **Fase 2A:** Docker Compose (`pgvector/pgvector:pg17`), esqueleto hexagonal Java 21 + Spring Boot 4.1, Flyway V1, `/health`, RFC 9457, logs JSON, ArchUnit e Testcontainers
 - [ ] **Fase 2B:** Autenticação JWT multiusuário, isolamento por objeto (`usuario_id`), CORS restrito, cabeçalhos de segurança e *rate limiting*
 - [ ] **Fase 2C:** Pipeline de ingestão assíncrona, chunking estruturado, embeddings versionados, busca híbrida RRF, adaptadores GCP e *golden set* de avaliação offline
 - [ ] **Fase 2D:** Frontend React + TypeScript, CI rígido (build, lint, testes, Gitleaks, Semgrep/CodeQL, Trivy, SBOM) e capturas/GIF de demonstração

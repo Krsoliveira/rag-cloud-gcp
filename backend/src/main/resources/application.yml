@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: rag-cloud-backend
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      connection-timeout: 5000
+      validation-timeout: 3000
+      maximum-pool-size: 10
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db
+
+logging:
+  structured:
+    format:
+      console: logstash
+  level:
+    root: ${LOG_LEVEL:INFO}
+
+app:
+  cloud:
+    provider: ${APP_CLOUD_PROVIDER:gcp}
+  rag:
+    embedding-model-version: ${GCP_VERTEX_EMBEDDING_MODEL:gemini-embedding-001}:${GCP_VERTEX_EMBEDDING_DIM:768}
+    embedding-dimension: ${GCP_VERTEX_EMBEDDING_DIM:768}
+    chunk-max-tokens: ${RAG_CHUNK_MAX_TOKENS:450}
+    chunk-overlap-tokens: ${RAG_CHUNK_OVERLAP_TOKENS:60}
+    retrieval-top-k-default: ${RAG_RETRIEVAL_TOP_K:8}
+    retrieval-top-k-max: 20
+    hybrid-rrf-k: ${RAG_HYBRID_RRF_K:60}
