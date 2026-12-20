@@ -1,0 +1,44 @@
+name: Funcionalidade
+description: Algo novo ou uma mudança de comportamento
+title: ""
+labels: ["tipo:feature"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema ou necessidade
+      description: Quem precisa, de quê e por quê (no vocabulário do domínio).
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Critérios de aceite
+      description: Um por linha, no formato "Dado ..., quando ..., então ...". Cada um vira um teste.
+      placeholder: |
+        - Dado ..., quando ..., então ...
+    validations:
+      required: true
+  - type: textarea
+    id: fora-de-escopo
+    attributes:
+      label: Fora de escopo
+      description: O que NÃO será feito nesta issue.
+  - type: dropdown
+    id: risco
+    attributes:
+      label: Risco
+      description: Alto = contrato público, schema/migração, autenticação/autorização/dados pessoais, infraestrutura ou várias camadas. Exige plano aprovado antes de codar (label risco:alto).
+      options: [Normal, Alto]
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Spec
+      description: Caminho em docs/specs/ (obrigatória para funcionalidade média ou grande).
+  - type: textarea
+    id: como-validar
+    attributes:
+      label: Como validar
+      description: Como o usuário confere no staging.

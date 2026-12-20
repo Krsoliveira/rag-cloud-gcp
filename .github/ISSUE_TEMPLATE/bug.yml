@@ -1,0 +1,63 @@
+name: Bug
+description: Algo não funciona como deveria
+title: "Bug: "
+labels: ["tipo:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Não cole segredo, senha, token nem dado pessoal (use dados fictícios)."
+  - type: textarea
+    id: o-que-aconteceu
+    attributes:
+      label: O que aconteceu?
+      description: Descreva o comportamento observado.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que era esperado?
+    validations:
+      required: true
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir
+      description: Passos numerados, com os dados fictícios usados.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: ambiente
+    attributes:
+      label: Onde ocorre?
+      options: [Produção, Staging, Local, CI]
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Impacto
+      description: Vira a label prio:P0 a prio:P3 na triagem.
+      options:
+        - "P0 - produção quebrada, dado em risco ou falha de segurança"
+        - "P1 - fluxo importante bloqueado"
+        - "P2 - atrapalha, há contorno"
+        - "P3 - detalhe"
+    validations:
+      required: true
+  - type: textarea
+    id: evidencias
+    attributes:
+      label: Logs, prints, versão
+      description: Sem dados pessoais nem segredos. Inclua a versão ou o commit.
+  - type: checkboxes
+    id: confirmacao
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: Não colei segredo nem dado pessoal.
+          required: true

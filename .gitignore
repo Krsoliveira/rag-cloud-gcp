@@ -1,0 +1,63 @@
+# =============================================================
+# Credenciais, chaves e ambiente — NUNCA commitar
+# =============================================================
+credentials*.json
+*service-account*.json
+*.json.bak
+*.pem
+*.key
+*.p12
+*.jks
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# =============================================================
+# Java / Maven
+# =============================================================
+backend/target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/timing.properties
+hs_err_pid*
+
+# =============================================================
+# Node.js / React / Playwright
+# =============================================================
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+node_modules/
+dist/
+coverage/
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+playwright-report/
+test-results/
+
+# =============================================================
+# Dados locais e uploads temporários
+# =============================================================
+data/local-storage/
+tmp/
+
+# =============================================================
+# IDEs e editores
+# =============================================================
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# =============================================================
+# Sistema operacional
+# =============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
