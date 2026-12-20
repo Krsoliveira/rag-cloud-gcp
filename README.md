@@ -9,7 +9,7 @@
 
 Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organização, busca híbrida e conversa fundamentada sobre documentos pessoais (PDF, DOCX, TXT e Markdown). Construída com **arquitetura hexagonal** em Java 21 (Spring Boot), frontend React + TypeScript, **PostgreSQL 17 + pgvector** e integrações **Google Cloud** (Cloud Storage, Document AI, Cloud Tasks e Vertex AI).
 
-> **Estado atual:** Fase 1, **2A**, **CI/Segurança (SAST, DAST, Gitleaks, Semgrep, Trivy, SBOM CycloneDX)** e **2B (Autenticação JWT, autorização por objeto `usuario_id`, CORS restrito, headers de segurança, rate limiting e OpenAPI)** implementados. Os incrementos **2C** (pipeline/GCP) e **2D** (frontend/prints) seguem como próximas entregas.
+> **Estado atual:** Fase 1, **2A**, **CI/Segurança (SAST, DAST, Gitleaks, Semgrep, Trivy, SBOM CycloneDX)**, **2B (JWT, autorização por objeto, CORS, rate limiting, OpenAPI)** e **2C (pipeline de ingestão, validação *magic bytes*, extração PDF/DOCX/TXT/MD, chunking estruturado, adaptadores GCP + `local`, chat com *policy gate* e *golden set*)** implementados. Falta apenas o **2D** (frontend React/TS + prints/GIF).
 
 ---
 
@@ -158,7 +158,7 @@ rag-cloud-gcp/
 - [x] **Fase 2A:** Docker Compose (`pgvector/pgvector:pg17`), esqueleto hexagonal Java 21 + Spring Boot 4.1, Flyway V1, `/health`, RFC 9457, logs JSON, ArchUnit e Testcontainers
 - [x] **CI e segurança:** Workflows GitHub Actions fixados por SHA (Gitleaks, Semgrep, CodeQL, Trivy, Hadolint, SBOM, OWASP ZAP DAST, JaCoCo, higiene de PR e ADR-0002)
 - [x] **Fase 2B:** Autenticação JWT multiusuário, isolamento por objeto (`usuario_id`), CORS restrito, cabeçalhos de segurança e *rate limiting*
-- [ ] **Fase 2C:** Pipeline de ingestão assíncrona, chunking estruturado, embeddings versionados, busca híbrida RRF, adaptadores GCP e *golden set* de avaliação offline
+- [x] **Fase 2C:** Pipeline de ingestão assíncrona, chunking estruturado, embeddings versionados, busca híbrida RRF, adaptadores GCP e *golden set* de avaliação offline
 - [ ] **Fase 2D:** Frontend React + TypeScript, CI rígido (build, lint, testes, Gitleaks, Semgrep/CodeQL, Trivy, SBOM) e capturas/GIF de demonstração
 
 ---

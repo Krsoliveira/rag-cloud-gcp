@@ -13,6 +13,10 @@ spring:
     enabled: true
     locations: classpath:db/migration
     validate-on-migrate: true
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 52MB
 
 server:
   port: ${SERVER_PORT:8080}
@@ -63,3 +67,22 @@ app:
     retrieval-top-k-default: ${RAG_RETRIEVAL_TOP_K:8}
     retrieval-top-k-max: 20
     hybrid-rrf-k: ${RAG_HYBRID_RRF_K:60}
+    policy-gate-min-vector-score: ${RAG_POLICY_GATE_MIN_VECTOR_SCORE:0.15}
+  ingest:
+    sync-local: false
+    local-storage-dir: ${APP_LOCAL_STORAGE_DIR:data/local-storage}
+    worker-token: ${INGEST_WORKER_TOKEN:}
+  gcp:
+    project-id: ${GCP_PROJECT_ID:}
+    location: ${GCP_LOCATION:southamerica-east1}
+    credentials-path: ${GCP_CREDENTIALS_PATH:}
+    storage-bucket: ${GCP_STORAGE_BUCKET:}
+    document-ai-location: ${GCP_DOCUMENT_AI_LOCATION:us}
+    document-ai-processor-id: ${GCP_DOCUMENT_AI_PROCESSOR_ID:}
+    tasks-queue: ${GCP_TASKS_QUEUE:}
+    tasks-location: ${GCP_TASKS_LOCATION:}
+    tasks-worker-url: ${GCP_TASKS_WORKER_URL:}
+    tasks-service-account-email: ${GCP_TASKS_SERVICE_ACCOUNT_EMAIL:}
+    embedding-model: ${GCP_VERTEX_EMBEDDING_MODEL:gemini-embedding-001}
+    gemini-model: ${GCP_VERTEX_GEMINI_MODEL:gemini-2.5-flash}
+    http-timeout-seconds: 30

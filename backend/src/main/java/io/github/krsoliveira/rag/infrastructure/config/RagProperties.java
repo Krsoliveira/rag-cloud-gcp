@@ -1,5 +1,7 @@
 package io.github.krsoliveira.rag.infrastructure.config;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -14,4 +16,5 @@ public record RagProperties(
     @Min(0) int chunkOverlapTokens,
     @Min(1) int retrievalTopKDefault,
     @Min(1) int retrievalTopKMax,
-    @Min(1) int hybridRrfK) {}
+    @Min(1) int hybridRrfK,
+    @DecimalMin("0.0") @DecimalMax("1.0") double policyGateMinVectorScore) {}

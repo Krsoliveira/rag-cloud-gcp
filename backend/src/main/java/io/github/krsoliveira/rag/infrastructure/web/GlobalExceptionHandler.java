@@ -23,6 +23,7 @@ import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 @RestControllerAdvice
@@ -110,6 +111,17 @@ public class GlobalExceptionHandler implements ResponseBodyAdvice<Object> {
             HttpStatus.BAD_REQUEST, "Parâmetros da requisição inválidos.");
     problem.setTitle("Requisição inválida");
     problem.setProperty("campos", campos);
+    preencherMetadados(problem, request);
+    return problem;
+  }
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ProblemDetail handleUploadGrande(
+      MaxUploadSizeExceededException ex, HttpServletRequest request) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONTENT_TOO_LARGE, "O arquivo enviado excede o limite máximo de 50 MB.");
+    problem.setTitle("Arquivo muito grande");
     preencherMetadados(problem, request);
     return problem;
   }
