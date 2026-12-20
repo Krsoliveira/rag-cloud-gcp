@@ -22,6 +22,9 @@ public abstract class AbstractPgVectorIntegrationTest {
     registry.add("spring.datasource.username", POSTGRES::getUsername);
     registry.add("spring.datasource.password", POSTGRES::getPassword);
     registry.add("app.cloud.provider", () -> "local");
+    registry.add(
+        "app.security.jwt-secret", () -> "chave-de-teste-jwt-com-pelo-menos-32-caracteres-2026");
+    registry.add("app.security.cors-allowed-origins", () -> "http://localhost:5173");
     registry.add("logging.structured.format.console", () -> "");
   }
 }

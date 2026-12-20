@@ -9,6 +9,15 @@ logging:
     format:
       console: ""
 
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
 app:
   cloud:
     provider: ${APP_CLOUD_PROVIDER:local}
+  security:
+    jwt-secret: ${JWT_SECRET:dev-local-segredo-jwt-minimo-32-caracteres-nao-usar-em-prod}
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

@@ -1,5 +1,7 @@
 package io.github.krsoliveira.rag.infrastructure.web;
 
+import io.github.krsoliveira.rag.domain.exception.ConflitoDominioException;
+import io.github.krsoliveira.rag.domain.exception.CredenciaisInvalidasException;
 import io.github.krsoliveira.rag.domain.exception.RecursoNaoEncontradoException;
 import io.github.krsoliveira.rag.domain.exception.ValidacaoDominioException;
 import io.github.krsoliveira.rag.infrastructure.observability.CorrelationIdFilter;
@@ -28,6 +30,26 @@ public class GlobalExceptionHandler implements ResponseBodyAdvice<Object> {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
   private static final URI DEFAULT_PROBLEM_TYPE = URI.create("about:blank");
+
+  @ExceptionHandler(CredenciaisInvalidasException.class)
+  public ProblemDetail handleCredenciaisInvalidas(
+      CredenciaisInvalidasException ex, HttpServletRequest request) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    problem.setTitle("Não autorizado");
+    problem.setProperty("codigo", ex.getCodigo());
+    preencherMetadados(problem, request);
+    return problem;
+  }
+
+  @ExceptionHandler(ConflitoDominioException.class)
+  public ProblemDetail handleConflito(ConflitoDominioException ex, HttpServletRequest request) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    problem.setTitle("Conflito");
+    problem.setProperty("codigo", ex.getCodigo());
+    preencherMetadados(problem, request);
+    return problem;
+  }
 
   @ExceptionHandler(RecursoNaoEncontradoException.class)
   public ProblemDetail handleNaoEncontrado(

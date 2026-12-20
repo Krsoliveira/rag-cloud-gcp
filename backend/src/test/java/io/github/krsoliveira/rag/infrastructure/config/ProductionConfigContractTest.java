@@ -20,5 +20,7 @@ class ProductionConfigContractTest {
     assertThat(yaml).contains("include: readinessState,db");
     assertThat(yaml).contains("console: logstash");
     assertThat(yaml).contains("provider: ${APP_CLOUD_PROVIDER:gcp}");
+    assertThat(yaml).contains("jwt-secret: ${JWT_SECRET}");
+    assertThat(yaml).contains("enabled: false");
   }
 }
