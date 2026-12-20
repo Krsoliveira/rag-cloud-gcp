@@ -9,7 +9,7 @@
 
 Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organização, busca híbrida e conversa fundamentada sobre documentos pessoais (PDF, DOCX, TXT e Markdown). Construída com **arquitetura hexagonal** em Java 21 (Spring Boot), frontend React + TypeScript, **PostgreSQL 17 + pgvector** e integrações **Google Cloud** (Cloud Storage, Document AI, Cloud Tasks e Vertex AI).
 
-> **Estado atual:** Fase 1 e Incremento **2A** concluídos (esqueleto hexagonal Java 21 + Spring Boot 4.1, Docker Compose com `pgvector/pgvector:pg17`, migração Flyway `V1__schema_inicial.sql`, `/health`, RFC 9457, logs JSON + *correlation ID*, ArchUnit e testes de integração com Testcontainers). Os incrementos **2B** (JWT/autorização), **2C** (pipeline/GCP) e **2D** (frontend/CI) vêm a seguir.
+> **Estado atual:** Fase 1, Incremento **2A** e pipeline de **CI/Segurança (SAST, DAST, Gitleaks, Semgrep, Trivy, Hadolint, SBOM, JaCoCo)** implementados. Os incrementos **2B** (JWT/autorização), **2C** (pipeline/GCP) e **2D** (frontend/prints) seguem como próximas entregas rastreadas por issues.
 
 ---
 
@@ -87,6 +87,17 @@ Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes est
 
 ---
 
+## Qualidade, CI e segurança
+
+O pipeline em `.github/workflows/` e a metodologia de issues/labels estão documentados no [`ADR-0002`](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md):
+
+- **Qualidade e testes:** Spotless (Google Java Format), ArchUnit, JUnit 5 + Testcontainers (`pgvector/pgvector:pg17`) e catraca **JaCoCo** (`LINE >= 70%` em `domain.model` e `application.service`).
+- **Segredos e SAST:** Gitleaks (`.gitleaks.toml`), Semgrep (`p/java`, `p/owasp-top-ten`, `p/secrets`, `p/security-audit`, `p/dockerfile`) e CodeQL (em repositório público).
+- **Contêiner, dependências e SBOM:** Hadolint (`backend/Dockerfile`), Trivy (`fs`, `config` e `image`), Dependabot semanal, geração de **SBOM CycloneDX JSON** no build Maven (`backend/target/sbom.json`) e no CI, anexo automático em releases (`release.yml`) e varredura semanal da SBOM da última release.
+- **DAST:** OWASP ZAP Baseline (`.github/workflows/dast.yml`, `.zap/rules.tsv`) contra ambiente efêmero (`pgvector` + backend).
+- **Higiene do PR:** Conventional Commits, tamanho alvo de até ~400 linhas (bloqueio acima de 800 sem exceção) e bloqueio de edição/exclusão de migrações Flyway existentes.
+- **Issues e labels:** scripts idempotentes em [`scripts/setup-github-labels.ps1`](scripts/setup-github-labels.ps1) e [`scripts/setup-github-labels.sh`](scripts/setup-github-labels.sh).
+
 ## Execução local e testes (Incremento 2A)
 
 1. Copie o template de ambiente na raiz do projeto:
@@ -145,6 +156,7 @@ rag-cloud-gcp/
 
 - [x] **Fase 1:** Fundação do repositório, documentação de arquitetura, ADR-0001, templates GitHub e licença MIT
 - [x] **Fase 2A:** Docker Compose (`pgvector/pgvector:pg17`), esqueleto hexagonal Java 21 + Spring Boot 4.1, Flyway V1, `/health`, RFC 9457, logs JSON, ArchUnit e Testcontainers
+- [x] **CI e segurança:** Workflows GitHub Actions fixados por SHA (Gitleaks, Semgrep, CodeQL, Trivy, Hadolint, SBOM, OWASP ZAP DAST, JaCoCo, higiene de PR e ADR-0002)
 - [ ] **Fase 2B:** Autenticação JWT multiusuário, isolamento por objeto (`usuario_id`), CORS restrito, cabeçalhos de segurança e *rate limiting*
 - [ ] **Fase 2C:** Pipeline de ingestão assíncrona, chunking estruturado, embeddings versionados, busca híbrida RRF, adaptadores GCP e *golden set* de avaliação offline
 - [ ] **Fase 2D:** Frontend React + TypeScript, CI rígido (build, lint, testes, Gitleaks, Semgrep/CodeQL, Trivy, SBOM) e capturas/GIF de demonstração

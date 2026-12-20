@@ -2,6 +2,14 @@
 
 Obrigado pelo interesse em contribuir com o **rag-cloud-gcp**. Este guia resume o fluxo de trabalho, as convenções de código e as barreiras de qualidade do projeto.
 
+## Issues, labels e branches
+
+Toda funcionalidade, bug, tarefa técnica ou dívida técnica (`tipo:divida`) deve nascer em uma **issue** antes da implementação, usando os templates de `.github/ISSUE_TEMPLATE/`.
+
+- Labels padronizadas (tipo, prioridade, área e controle, incluindo `risco:alto`) podem ser criadas via `scripts/setup-github-labels.ps1` ou `scripts/setup-github-labels.sh`.
+- Como a branch padrão é `main` e PRs de tarefa miram `develop`, feche a issue explicitamente após o merge na `develop` (`gh issue close <n> --comment "Entregue na develop via PR #<m>."`).
+- Matriz completa de CI/segurança e decisão de fluxo: [`docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md`](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md).
+
 ## Fluxo de branches
 
 - `main` — produção (somente via release `develop` → `main` com *merge commit*, nunca *squash*).

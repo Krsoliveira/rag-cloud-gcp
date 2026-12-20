@@ -1,0 +1,70 @@
+name: dast
+
+on:
+  push:
+    branches: [develop, main]
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dast-owasp-zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Subir ambiente efemero (pgvector + backend)
+        run: |
+          set -euo pipefail
+          docker network create dast-net
+          DB_PASS="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          docker run -d --name rag-pgvector --network dast-net \
+            -e POSTGRES_DB=rag_dast \
+            -e POSTGRES_USER=rag_dast \
+            -e POSTGRES_PASSWORD="$DB_PASS" \
+            pgvector/pgvector:pg17
+          for i in $(seq 1 30); do
+            if docker exec rag-pgvector pg_isready -U rag_dast -d rag_dast >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          docker build -t rag-cloud-backend:dast backend
+          docker run -d --name rag-backend --network dast-net \
+            -p 127.0.0.1:8080:8080 \
+            -e APP_CLOUD_PROVIDER=local \
+            -e DB_HOST=rag-pgvector \
+            -e DB_PORT=5432 \
+            -e DB_NAME=rag_dast \
+            -e DB_USER=rag_dast \
+            -e DB_PASSWORD="$DB_PASS" \
+            rag-cloud-backend:dast
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend nao respondeu /health em 60s."
+          docker logs rag-backend || true
+          exit 1
+      - name: Executar OWASP ZAP Baseline
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://127.0.0.1:8080/health
+          rules_file_name: .zap/rules.tsv
+          cmd_options: '-a'
+          allow_issue_writing: false
+          fail_action: true
+      - name: Remover ambiente efemero
+        if: always()
+        run: |
+          docker rm -f rag-backend rag-pgvector >/dev/null 2>&1 || true
+          docker network rm dast-net >/dev/null 2>&1 || true

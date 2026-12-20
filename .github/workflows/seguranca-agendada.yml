@@ -1,0 +1,62 @@
+name: seguranca-agendada
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  varredura-dependencias-agendada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Varredura Trivy no repositorio
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - name: Baixar SBOM da ultima release publicada
+        id: baixar-sbom
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
+          if [ -z "$TAG" ]; then
+            echo "encontrou=false" >> "$GITHUB_OUTPUT"
+            echo "Nenhuma release publicada ainda; pulando varredura da SBOM da release."
+            exit 0
+          fi
+          if gh release download "$TAG" --pattern 'sbom-*.cdx.json' --output latest-release-sbom.cdx.json; then
+            echo "encontrou=true" >> "$GITHUB_OUTPUT"
+            echo "SBOM da release $TAG baixada com sucesso."
+          else
+            echo "encontrou=false" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG nao possui asset sbom-*.cdx.json."
+          fi
+      - name: Varredura Trivy na SBOM da ultima release
+        if: steps.baixar-sbom.outputs.encontrou == 'true'
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          scan-type: sbom
+          scan-ref: latest-release-sbom.cdx.json
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - name: Abrir issue em caso de vulnerabilidade
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create \
+            --title "Seguranca agendada encontrou vulnerabilidades HIGH/CRITICAL" \
+            --label "tipo:bug,prio:P1,area:infra" \
+            --body "A varredura agendada falhou. Consulte o log em: ${RUN_URL}"
