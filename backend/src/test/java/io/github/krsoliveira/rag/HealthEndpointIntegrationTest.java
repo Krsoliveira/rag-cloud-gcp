@@ -23,6 +23,8 @@ class HealthEndpointIntegrationTest extends AbstractPgVectorIntegrationTest {
       ResponseEntity<String> resposta = restTemplate.getForEntity(caminho, String.class);
 
       assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+      assertThat(resposta.getHeaders().getFirst("Cross-Origin-Resource-Policy"))
+          .isEqualTo("same-origin");
       assertThat(resposta.getBody()).contains("\"status\":\"UP\"");
       assertThat(resposta.getBody()).doesNotContain("components");
       assertThat(resposta.getBody()).doesNotContain("details");
