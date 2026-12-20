@@ -1,0 +1,6 @@
+# Política de regras OWASP ZAP Baseline (DAST)
+# Formato: <rule_id>\t<ACTION: FAIL|WARN|IGNORE|INFO>\t<justificativa>
+# Política: alertas críticos, altos e médios permanecem em FAIL/WARN por padrão.
+# Qualquer exceção exige justificativa técnica e revisão em PR.
+10027	INFO	Suspicious comments em respostas estáticas/health não aplicável a API JSON pura
+10049	WARN	Storable and Cacheable Content em endpoints públicos de health check

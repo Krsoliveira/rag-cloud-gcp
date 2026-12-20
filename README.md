@@ -1,7 +1,7 @@
 # rag-cloud-gcp
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17-pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google_Cloud-Vertex_AI-4285F4?style=flat-square&logo=googlecloud&logoColor=white)
@@ -9,7 +9,7 @@
 
 Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organização, busca híbrida e conversa fundamentada sobre documentos pessoais (PDF, DOCX, TXT e Markdown). Construída com **arquitetura hexagonal** em Java 21 (Spring Boot), frontend React + TypeScript, **PostgreSQL 17 + pgvector** e integrações **Google Cloud** (Cloud Storage, Document AI, Cloud Tasks e Vertex AI).
 
-> **Estado atual:** Fase 1 concluída (fundação, documentação de arquitetura, ADR-0001 e governança do repositório). A implementação do backend, schema `pgvector`, autenticação, frontend e pipeline de CI compõe a Fase 2.
+> **Estado atual:** Fase 1 e toda a **Fase 2 (2A, CI/Segurança + SBOM CycloneDX, 2B JWT/Segurança, 2C Pipeline/GCP/Golden Set e 2D Frontend React + TypeScript + Prints de demonstração)** implementados. Pronto para publicação no GitHub, configuração das proteções de branch ([ADR-0002](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md)) e deploy em staging/produção.
 
 ---
 
@@ -70,11 +70,19 @@ Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes est
 
 ## Demonstração visual
 
-> *Em construção na Fase 2.* Esta seção receberá capturas de tela e GIF do fluxo completo usando documentos 100% fictícios:
-> 1. Upload e processamento assíncrono (PDF nativo e escaneado com OCR)
-> 2. Inspeção de chunks gerados, tokens e metadados
-> 3. Busca híbrida (`pgvector` + `tsvector` + RRF)
-> 4. Chat multiusuário com citações verificáveis
+Capturas reais da interface React + TypeScript executando com documentos 100% fictícios:
+
+### Chat fundamentado com citações verificadas (tema claro)
+![Chat fundamentado com citações verificadas](docs/assets/demo-chat-citacoes-v1.png)
+
+### Upload, documentos indexados e inspetor de chunks (tema claro)
+![Documentos indexados e inspetor de chunks](docs/assets/demo-documentos-chunks-v1.png)
+
+### Busca híbrida — HNSW + tsvector PT-BR + RRF (tema escuro)
+![Busca híbrida com scores RRF, vetorial e lexical](docs/assets/demo-busca-hibrida-v1.png)
+
+### Responsividade mobile 390×844 (tema escuro)
+![Layout responsivo mobile no tema escuro](docs/assets/demo-mobile-dark-v1.png)
 
 ---
 
@@ -87,7 +95,18 @@ Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes est
 
 ---
 
-## Configuração inicial e variáveis de ambiente
+## Qualidade, CI e segurança
+
+O pipeline em `.github/workflows/` e a metodologia de issues/labels estão documentados no [`ADR-0002`](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md):
+
+- **Qualidade e testes:** Spotless (Google Java Format), ArchUnit, JUnit 5 + Testcontainers (`pgvector/pgvector:pg17`) e catraca **JaCoCo** (`LINE >= 70%` em `domain.model` e `application.service`).
+- **Segredos e SAST:** Gitleaks (`.gitleaks.toml`), Semgrep (`p/java`, `p/owasp-top-ten`, `p/secrets`, `p/security-audit`, `p/dockerfile`) e CodeQL (em repositório público).
+- **Contêiner, dependências e SBOM:** Hadolint (`backend/Dockerfile`), Trivy (`fs`, `config` e `image`), Dependabot semanal, geração de **SBOM CycloneDX JSON** no build Maven (`backend/target/sbom.json`) e no CI, anexo automático em releases (`release.yml`) e varredura semanal da SBOM da última release.
+- **DAST:** OWASP ZAP Baseline (`.github/workflows/dast.yml`, `.zap/rules.tsv`) contra ambiente efêmero (`pgvector` + backend).
+- **Higiene do PR:** Conventional Commits, tamanho alvo de até ~400 linhas (bloqueio acima de 800 sem exceção) e bloqueio de edição/exclusão de migrações Flyway existentes.
+- **Issues e labels:** scripts idempotentes em [`scripts/setup-github-labels.ps1`](scripts/setup-github-labels.ps1) e [`scripts/setup-github-labels.sh`](scripts/setup-github-labels.sh).
+
+## Execução local e testes (Incremento 2A)
 
 1. Copie o template de ambiente na raiz do projeto:
 
@@ -95,7 +114,36 @@ Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes est
    cp .env.example .env
    ```
 
-2. Preencha as variáveis conforme o modo desejado (`APP_CLOUD_PROVIDER=local` para execução local ou `gcp` para integração com Google Cloud). A lista completa e documentada está em [`.env.example`](.env.example).
+2. Suba o PostgreSQL 17 com `pgvector`:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Suba o backend (perfil `dev` ativado apenas via plugin local Maven):
+
+   ```bash
+   mvn -f backend/pom.xml spring-boot:run
+   ```
+
+   Health checks disponíveis em `http://localhost:8080/health`, `/health/liveness` e `/health/readiness`.
+
+4. Execute formatação (Spotless), testes unitários, ArchUnit, integração real com Testcontainers (`pgvector/pgvector:pg17`, exige Docker ativo), JaCoCo e geração da SBOM CycloneDX:
+
+   ```bash
+   mvn -f backend/pom.xml clean verify
+   ```
+
+5. Frontend React + TypeScript (em outro terminal):
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev        # http://localhost:5173 (proxy /api -> localhost:8080)
+   npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
+   ```
+
+A lista completa e documentada de variáveis está em [`.env.example`](.env.example).
 
 > **Aviso de segurança:** nunca versione `.env`, chaves `*.json` de Service Account ou segredos reais.
 
@@ -124,10 +172,11 @@ rag-cloud-gcp/
 ## Roadmap
 
 - [x] **Fase 1:** Fundação do repositório, documentação de arquitetura, ADR-0001, templates GitHub e licença MIT
-- [ ] **Fase 2A:** Docker Compose (`pgvector/pgvector:pg17`), esqueleto hexagonal Java 21 + Spring Boot, Flyway V1, `/health`, RFC 9457, logs JSON, ArchUnit e Testcontainers
-- [ ] **Fase 2B:** Autenticação JWT multiusuário, isolamento por objeto (`usuario_id`), CORS restrito, cabeçalhos de segurança e *rate limiting*
-- [ ] **Fase 2C:** Pipeline de ingestão assíncrona, chunking estruturado, embeddings versionados, busca híbrida RRF, adaptadores GCP e *golden set* de avaliação offline
-- [ ] **Fase 2D:** Frontend React + TypeScript, CI rígido (build, lint, testes, Gitleaks, Semgrep/CodeQL, Trivy, SBOM) e capturas/GIF de demonstração
+- [x] **Fase 2A:** Docker Compose (`pgvector/pgvector:pg17`), esqueleto hexagonal Java 21 + Spring Boot 4.1, Flyway V1, `/health`, RFC 9457, logs JSON, ArchUnit e Testcontainers
+- [x] **CI e segurança:** Workflows GitHub Actions fixados por SHA (Gitleaks, Semgrep, CodeQL, Trivy, Hadolint, SBOM, OWASP ZAP DAST, JaCoCo, higiene de PR e ADR-0002)
+- [x] **Fase 2B:** Autenticação JWT multiusuário, isolamento por objeto (`usuario_id`), CORS restrito, cabeçalhos de segurança e *rate limiting*
+- [x] **Fase 2C:** Pipeline de ingestão assíncrona, chunking estruturado, embeddings versionados, busca híbrida RRF, adaptadores GCP e *golden set* de avaliação offline
+- [x] **Fase 2D:** Frontend React + TypeScript, CI rígido (build, lint, testes, Gitleaks, Semgrep/CodeQL, Trivy, SBOM) e capturas/GIF de demonstração
 
 ---
 

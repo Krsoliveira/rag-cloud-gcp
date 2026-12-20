@@ -1,0 +1,167 @@
+import { useState, type FormEvent } from 'react';
+import { ApiError, api } from '../services/api';
+import type { ResultadoBuscaChunk } from '../types/api';
+
+interface BuscaHibridaPanelProps {
+  token: string;
+}
+
+const CATEGORIAS = ['geral', 'estudos', 'arquitetura', 'nuvem', 'pessoal'];
+
+export function BuscaHibridaPanel({ token }: BuscaHibridaPanelProps) {
+  const [pergunta, setPergunta] = useState('');
+  const [categoria, setCategoria] = useState('');
+  const [topK, setTopK] = useState(8);
+  const [resultados, setResultados] = useState<ResultadoBuscaChunk[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setErro(null);
+    if (!pergunta.trim()) {
+      setErro('Digite uma consulta para executar a busca híbrida.');
+      return;
+    }
+
+    setBuscando(true);
+    try {
+      const res = await api.buscarHibrido(token, {
+        pergunta: pergunta.trim(),
+        categoria: categoria || undefined,
+        topK,
+      });
+      setResultados(res.resultados);
+    } catch (err) {
+      setErro(err instanceof ApiError ? err.message : 'Erro ao executar a busca híbrida.');
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  return (
+    <section className="card" aria-labelledby="busca-heading">
+      <h2 id="busca-heading" className="card-title">
+        Busca híbrida (pgvector HNSW + tsvector PT-BR + RRF)
+      </h2>
+      <p className="card-subtitle">
+        Combina similaridade vetorial por cosseno com busca lexical em português via{' '}
+        <em>Reciprocal Rank Fusion</em>, sempre restrita aos seus documentos.
+      </p>
+
+      {erro && (
+        <div className="alert alert-error" role="alert">
+          {erro}
+        </div>
+      )}
+
+      <form className="search-form" onSubmit={handleSubmit} noValidate>
+        <div className="field">
+          <label htmlFor="busca-pergunta">Consulta</label>
+          <input
+            id="busca-pergunta"
+            className="input"
+            type="text"
+            placeholder="Ex.: Workload Identity Federation Cloud Run"
+            value={pergunta}
+            onChange={(e) => setPergunta(e.target.value)}
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="busca-categoria">Categoria</label>
+          <select
+            id="busca-categoria"
+            className="select"
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value)}
+          >
+            <option value="">Todas</option>
+            {CATEGORIAS.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="field">
+          <label htmlFor="busca-topk">Top K</label>
+          <select
+            id="busca-topk"
+            className="select tabular-nums"
+            value={topK}
+            onChange={(e) => setTopK(Number(e.target.value))}
+          >
+            <option value={3}>3</option>
+            <option value={5}>5</option>
+            <option value={8}>8</option>
+            <option value={12}>12</option>
+          </select>
+        </div>
+
+        <button type="submit" className="btn btn-primary" disabled={buscando}>
+          {buscando ? 'Buscando...' : 'Buscar'}
+        </button>
+      </form>
+
+      {buscando && (
+        <div style={{ marginTop: '20px' }}>
+          <div className="skeleton" />
+          <div className="skeleton" />
+        </div>
+      )}
+
+      {!buscando && resultados === null && (
+        <div className="empty-state">
+          <p>Informe termos ou perguntas naturais acima para inspecionar o ranking híbrido.</p>
+        </div>
+      )}
+
+      {!buscando && resultados !== null && resultados.length === 0 && (
+        <div className="empty-state">
+          <p>Nenhum trecho encontrado para essa consulta e filtro.</p>
+          {categoria && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setCategoria('')}
+            >
+              Limpar filtro de categoria
+            </button>
+          )}
+        </div>
+      )}
+
+      {!buscando && resultados && resultados.length > 0 && (
+        <div className="results-list">
+          {resultados.map((item, idx) => (
+            <article key={item.chunkId} className="chunk-card" style={{ marginBottom: 0 }}>
+              <div className="score-bar">
+                <span className="badge badge-accent tabular-nums">#{idx + 1}</span>
+                <span className="badge badge-success tabular-nums">
+                  RRF {item.scoreRrf.toFixed(4)}
+                </span>
+                <span className="badge badge-neutral tabular-nums">
+                  Vetorial {item.scoreVetorial.toFixed(3)}
+                </span>
+                <span className="badge badge-neutral tabular-nums">
+                  Lexical {item.scoreLexical.toFixed(3)}
+                </span>
+                <span className="badge badge-neutral">{item.categoria}</span>
+              </div>
+              <div className="chunk-meta">
+                {item.secao && <strong>{item.secao}</strong>}
+                {item.paginaInicio != null && (
+                  <span className="tabular-nums">Pág. {item.paginaInicio}</span>
+                )}
+                <span className="mono">{item.chunkId.slice(0, 8)}</span>
+              </div>
+              <p className="chunk-body">{item.conteudo}</p>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
