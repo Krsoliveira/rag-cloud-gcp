@@ -28,7 +28,7 @@
         <bucket4j.version>8.23.0</bucket4j.version>
         <springdoc.version>3.2.1</springdoc.version>
         <pdfbox.version>3.0.8</pdfbox.version>
-        <google-cloud-bom.version>26.50.0</google-cloud-bom.version>
+        <google-cloud-bom.version>26.97.0</google-cloud-bom.version>
     </properties>
 
     <dependencyManagement>
