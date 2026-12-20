@@ -6,5 +6,5 @@ useDefault = true
 [[rules]]
 id = "gcp-service-account-json"
 description = "Chave JSON de Service Account do Google Cloud detectada"
-regex = '''(?s)"type"\s*:\s*"service_account".{0,2000}"private_key"\s*:\s*"-----BEGIN'''
+regex = '''(?s)"type"\s*:\s*"service_account".{0,900}"private_key"\s*:\s*"-----BEGIN'''
 tags = ["key", "gcp", "service-account"]

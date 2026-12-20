@@ -10,17 +10,17 @@ RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
 
-RUN addgroup -S app && adduser -S app -G app
+RUN addgroup -g 10001 -S app && adduser -u 10001 -S app -G app
 
 WORKDIR /app
 
-COPY --from=build --chown=app:app /workspace/target/rag-cloud-backend.jar /app/app.jar
+COPY --from=build --chown=10001:10001 /workspace/target/rag-cloud-backend.jar /app/app.jar
 
 EXPOSE 8080
 
-USER app
+USER 10001:10001
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=25s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:8080/health || exit 1
+  CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
 
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]

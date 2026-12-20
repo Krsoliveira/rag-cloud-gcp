@@ -25,6 +25,7 @@ jobs:
           set -euo pipefail
           docker network create dast-net
           DB_PASS="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          JWT_SEC="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
           docker run -d --name rag-pgvector --network dast-net \
             -e POSTGRES_DB=rag_dast \
             -e POSTGRES_USER=rag_dast \
@@ -40,6 +41,7 @@ jobs:
           docker run -d --name rag-backend --network dast-net \
             -p 127.0.0.1:8080:8080 \
             -e APP_CLOUD_PROVIDER=local \
+            -e JWT_SECRET="$JWT_SEC" \
             -e DB_HOST=rag-pgvector \
             -e DB_PORT=5432 \
             -e DB_NAME=rag_dast \
