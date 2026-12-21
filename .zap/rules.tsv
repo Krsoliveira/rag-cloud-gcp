@@ -3,4 +3,5 @@
 # Política: alertas críticos, altos e médios permanecem em FAIL/WARN por padrão.
 # Qualquer exceção exige justificativa técnica e revisão em PR.
 10027	INFO	Suspicious comments em respostas estáticas/health não aplicável a API JSON pura
-10049	WARN	Storable and Cacheable Content em endpoints públicos de health check
+10049	IGNORE	API retorna Cache-Control no-store/no-cache intencionalmente por seguranca
+90005	IGNORE	Sec-Fetch-Dest e cabecalho de requisicao do cliente/spider, nao de resposta do servidor
