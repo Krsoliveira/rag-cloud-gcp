@@ -37,7 +37,16 @@ jobs:
             fi
             sleep 2
           done
-          docker build -t rag-cloud-backend:dast backend
+          for tentativa in 1 2 3; do
+            if docker build -t rag-cloud-backend:dast backend; then
+              break
+            fi
+            if [ "$tentativa" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Tentativa $tentativa de build falhou; aguardando antes de tentar novamente..."
+            sleep $((tentativa * 15))
+          done
           docker run -d --name rag-backend --network dast-net \
             -p 127.0.0.1:8080:8080 \
             -e APP_CLOUD_PROVIDER=local \
