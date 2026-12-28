@@ -1,6 +1,7 @@
 package io.github.krsoliveira.rag.infrastructure.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,6 +15,7 @@ import io.github.krsoliveira.rag.domain.port.EmbeddingPort;
 import io.github.krsoliveira.rag.domain.port.EmbeddingPort.TipoTarefaEmbedding;
 import io.github.krsoliveira.rag.infrastructure.observability.CorrelationIdFilter;
 import io.github.krsoliveira.rag.infrastructure.persistence.AbstractPgVectorIntegrationTest;
+import io.github.krsoliveira.rag.infrastructure.persistence.JdbcRefreshTokenRepositoryAdapter;
 import io.github.krsoliveira.rag.infrastructure.persistence.PgVectorStoreAdapter;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -27,6 +29,9 @@ import java.util.Date;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +42,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -61,6 +67,8 @@ class AuthEAbusoIntegrationTest extends AbstractPgVectorIntegrationTest {
   @Autowired private JdbcTemplate jdbcTemplate;
   @Autowired private PgVectorStoreAdapter vectorStore;
   @Autowired private EmbeddingPort embeddingPort;
+
+  @MockitoSpyBean private JdbcRefreshTokenRepositoryAdapter refreshRepository;
 
   private MockMvc mockMvc;
 
@@ -311,6 +319,126 @@ class AuthEAbusoIntegrationTest extends AbstractPgVectorIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.resultados.length()").value(0));
   }
+
+  @Test
+  void devePersistirUmUnicoSubstitutoParaRenovacoesConcorrentes() throws Exception {
+    SessaoTeste sessao = registrarSessao();
+    var leiturasConcluidas = new CyclicBarrier(2);
+    doAnswer(
+            invocation -> {
+              var token = invocation.callRealMethod();
+              leiturasConcluidas.await(10, TimeUnit.SECONDS);
+              return token;
+            })
+        .when(refreshRepository)
+        .buscarPorHash(sha256(sessao.refreshToken()));
+
+    var executor = Executors.newFixedThreadPool(2);
+    try {
+      var primeira = executor.submit(() -> renovarSessao(sessao.refreshToken()));
+      var segunda = executor.submit(() -> renovarSessao(sessao.refreshToken()));
+      List<MvcResult> respostas =
+          List.of(primeira.get(20, TimeUnit.SECONDS), segunda.get(20, TimeUnit.SECONDS));
+      assertThat(respostas)
+          .extracting(resposta -> resposta.getResponse().getStatus())
+          .containsExactlyInAnyOrder(200, 401);
+
+      var respostaOk =
+          respostas.stream()
+              .filter(resposta -> resposta.getResponse().getStatus() == 200)
+              .findFirst()
+              .orElseThrow();
+      String substituto =
+          extrair(REFRESH_TOKEN_PATTERN, respostaOk.getResponse().getContentAsString());
+      assertThat(substituto).isNotEqualTo(sessao.refreshToken());
+      assertThat(hashesAtivos(sessao.usuarioId())).containsExactly(sha256(substituto));
+    } finally {
+      executor.shutdownNow();
+    }
+  }
+
+  @Test
+  void devePreservarTokenOriginalQuandoGravacaoDoSubstitutoFalha() throws Exception {
+    SessaoTeste sessao = registrarSessao();
+
+    // O índice mantém a linha original atualizável e força falha no INSERT do substituto.
+    jdbcTemplate.execute(
+        "CREATE UNIQUE INDEX teste_renovacao_um_token ON refresh_tokens (usuario_id)"
+            + " WHERE usuario_id = '"
+            + sessao.usuarioId()
+            + "'");
+    try {
+      assertThat(renovarSessao(sessao.refreshToken()).getResponse().getStatus()).isEqualTo(500);
+      assertThat(hashesAtivos(sessao.usuarioId())).containsExactly(sha256(sessao.refreshToken()));
+    } finally {
+      jdbcTemplate.execute("DROP INDEX teste_renovacao_um_token");
+    }
+
+    var novaResposta = renovarSessao(sessao.refreshToken()).getResponse();
+    assertThat(novaResposta.getStatus()).isEqualTo(200);
+    String substituto = extrair(REFRESH_TOKEN_PATTERN, novaResposta.getContentAsString());
+    assertThat(substituto).isNotEqualTo(sessao.refreshToken());
+    assertThat(hashesAtivos(sessao.usuarioId())).containsExactly(sha256(substituto));
+  }
+
+  @Test
+  void deveRejeitarRefreshExpiradoOuRevogadoPeloLogout() throws Exception {
+    SessaoTeste expirada = registrarSessao();
+    jdbcTemplate.update(
+        "UPDATE refresh_tokens SET expira_em = CURRENT_TIMESTAMP - INTERVAL '1 minute'"
+            + " WHERE usuario_id = ?",
+        expirada.usuarioId());
+    assertThat(renovarSessao(expirada.refreshToken()).getResponse().getStatus()).isEqualTo(401);
+
+    SessaoTeste encerrada = registrarSessao();
+    mockMvc
+        .perform(
+            post("/api/v1/auth/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"refreshToken\":\"" + encerrada.refreshToken() + "\"}"))
+        .andExpect(status().isNoContent());
+
+    assertThat(renovarSessao(encerrada.refreshToken()).getResponse().getStatus()).isEqualTo(401);
+    assertThat(hashesAtivos(encerrada.usuarioId())).isEmpty();
+  }
+
+  private List<String> hashesAtivos(UUID usuarioId) {
+    return jdbcTemplate.queryForList(
+        "SELECT token_hash FROM refresh_tokens WHERE usuario_id = ? AND revogado_em IS NULL"
+            + " AND expira_em > CURRENT_TIMESTAMP",
+        String.class,
+        usuarioId);
+  }
+
+  private MvcResult renovarSessao(String refreshToken) throws Exception {
+    return mockMvc
+        .perform(
+            post("/api/v1/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+        .andReturn();
+  }
+
+  private SessaoTeste registrarSessao() throws Exception {
+    String email = "rotacao-" + UuidV7.gerar() + "@exemplo.test";
+    String json =
+        mockMvc
+            .perform(
+                post("/api/v1/auth/registrar")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"email\":\""
+                            + email
+                            + "\",\"nome\":\"Teste\",\"senha\":\"SenhaForte123\"}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return new SessaoTeste(
+        UUID.fromString(extrair(USER_ID_PATTERN, json)), extrair(REFRESH_TOKEN_PATTERN, json));
+  }
+
+  private record SessaoTeste(UUID usuarioId, String refreshToken) {}
 
   private String extrair(Pattern pattern, String json) {
     Matcher matcher = pattern.matcher(json);
