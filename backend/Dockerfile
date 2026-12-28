@@ -12,6 +12,8 @@ RUN apk upgrade --no-cache && addgroup -g 10001 -S app && adduser -u 10001 -S ap
 
 WORKDIR /app
 
+RUN mkdir -p /app/data/local-storage && chown -R 10001:10001 /app/data
+
 COPY --from=build --chown=10001:10001 /workspace/target/rag-cloud-backend.jar /app/app.jar
 
 EXPOSE 8080

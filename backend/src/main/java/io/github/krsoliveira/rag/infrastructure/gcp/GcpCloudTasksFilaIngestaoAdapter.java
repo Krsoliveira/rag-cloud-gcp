@@ -16,20 +16,27 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
 @ConditionalOnProperty(name = "app.cloud.provider", havingValue = "gcp")
+@ConditionalOnExpression("!${app.ingest.sync-local:false}")
 public class GcpCloudTasksFilaIngestaoAdapter implements FilaIngestaoPort {
 
   private final GcpProperties properties;
   private final GcpCredentialsProvider credentialsProvider;
+  private final String audiencia;
 
   public GcpCloudTasksFilaIngestaoAdapter(
-      GcpProperties properties, GcpCredentialsProvider credentialsProvider) {
+      GcpProperties properties,
+      GcpCredentialsProvider credentialsProvider,
+      @Value("${app.gcp.tasks-oidc-audience:}") String audiencia) {
     this.properties = properties;
     this.credentialsProvider = credentialsProvider;
+    this.audiencia = audiencia;
   }
 
   @Override
@@ -56,7 +63,12 @@ public class GcpCloudTasksFilaIngestaoAdapter implements FilaIngestaoPort {
             .putHeaders("Content-Type", "application/json")
             .putHeaders("Idempotency-Key", chaveIdempotencia)
             .setBody(ByteString.copyFrom(payload, StandardCharsets.UTF_8))
-            .setOidcToken(OidcToken.newBuilder().setServiceAccountEmail(saEmail).build());
+            .setOidcToken(
+                OidcToken.newBuilder()
+                    .setServiceAccountEmail(saEmail)
+                    .setAudience(
+                        audiencia == null || audiencia.isBlank() ? workerUrl : audiencia.trim())
+                    .build());
 
     String correlationId = MDC.get(CorrelationIdFilter.MDC_KEY);
     if (correlationId != null && !correlationId.isBlank()) {

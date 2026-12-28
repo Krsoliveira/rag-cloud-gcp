@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../services/api';
 import type { ResultadoBuscaChunk } from '../types/api';
+import { Icon } from './Icon';
 
 interface BuscaHibridaPanelProps {
   token: string;
@@ -41,12 +42,17 @@ export function BuscaHibridaPanel({ token }: BuscaHibridaPanelProps) {
 
   return (
     <section className="card" aria-labelledby="busca-heading">
-      <h2 id="busca-heading" className="card-title">
-        Busca híbrida (pgvector HNSW + tsvector PT-BR + RRF)
-      </h2>
+      <div className="section-heading">
+        <span className="section-icon">
+          <Icon name="search" />
+        </span>
+        <h2 id="busca-heading" className="card-title">
+          Consultar trechos
+        </h2>
+      </div>
       <p className="card-subtitle">
-        Combina similaridade vetorial por cosseno com busca lexical em português via{' '}
-        <em>Reciprocal Rank Fusion</em>, sempre restrita aos seus documentos.
+        Pesquise por palavras ou significado nos seus documentos. Os resultados mostram as
+        pontuações de cada método.
       </p>
 
       {erro && (
@@ -62,7 +68,7 @@ export function BuscaHibridaPanel({ token }: BuscaHibridaPanelProps) {
             id="busca-pergunta"
             className="input"
             type="text"
-            placeholder="Ex.: Workload Identity Federation Cloud Run"
+            placeholder="Ex.: autenticação no Cloud Run"
             value={pergunta}
             onChange={(e) => setPergunta(e.target.value)}
           />
@@ -86,7 +92,7 @@ export function BuscaHibridaPanel({ token }: BuscaHibridaPanelProps) {
         </div>
 
         <div className="field">
-          <label htmlFor="busca-topk">Top K</label>
+          <label htmlFor="busca-topk">Resultados</label>
           <select
             id="busca-topk"
             className="select tabular-nums"
@@ -114,7 +120,7 @@ export function BuscaHibridaPanel({ token }: BuscaHibridaPanelProps) {
 
       {!buscando && resultados === null && (
         <div className="empty-state">
-          <p>Informe termos ou perguntas naturais acima para inspecionar o ranking híbrido.</p>
+          <p>Informe termos ou perguntas acima para consultar os resultados da busca.</p>
         </div>
       )}
 
@@ -140,13 +146,13 @@ export function BuscaHibridaPanel({ token }: BuscaHibridaPanelProps) {
               <div className="score-bar">
                 <span className="badge badge-accent tabular-nums">#{idx + 1}</span>
                 <span className="badge badge-success tabular-nums">
-                  RRF {item.scoreRrf.toFixed(4)}
+                  Pontuação combinada (RRF) {item.scoreRrf.toFixed(4)}
                 </span>
                 <span className="badge badge-neutral tabular-nums">
                   Vetorial {item.scoreVetorial.toFixed(3)}
                 </span>
                 <span className="badge badge-neutral tabular-nums">
-                  Lexical {item.scoreLexical.toFixed(3)}
+                  Textual {item.scoreLexical.toFixed(3)}
                 </span>
                 <span className="badge badge-neutral">{item.categoria}</span>
               </div>

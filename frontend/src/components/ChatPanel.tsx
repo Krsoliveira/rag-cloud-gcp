@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../services/api';
 import type { CitacaoPersistida, Conversa, MensagemConversa } from '../types/api';
+import { Icon, KnowledgeIllustration, type IconName } from './Icon';
+import { TextoComTabelas } from './TextoComTabelas';
 
 interface ChatPanelProps {
   token: string;
@@ -9,9 +11,21 @@ interface ChatPanelProps {
 const CATEGORIAS = ['geral', 'estudos', 'arquitetura', 'nuvem', 'pessoal'];
 
 const SUGESTOES = [
-  'Como autenticar Cloud Run sem chaves JSON estáticas?',
-  'Como funciona a busca híbrida com HNSW e RRF no pgvector?',
-  'Quais são as principais recomendações de segurança de upload?',
+  {
+    titulo: 'Resumir um tema',
+    pergunta: 'Resuma os principais pontos dos meus documentos sobre ',
+    icon: 'layers',
+  },
+  {
+    titulo: 'Encontrar informações',
+    pergunta: 'O que meus documentos dizem sobre ',
+    icon: 'search',
+  },
+  {
+    titulo: 'Comparar conteúdos',
+    pergunta: 'Compare as informações dos meus documentos sobre ',
+    icon: 'documents',
+  },
 ];
 
 export function ChatPanel({ token }: ChatPanelProps) {
@@ -23,6 +37,15 @@ export function ChatPanel({ token }: ChatPanelProps) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [ultimoPolicyGate, setUltimoPolicyGate] = useState<boolean | null>(null);
+  const campoPergunta = useRef<HTMLTextAreaElement>(null);
+  const historico = useRef<HTMLDetailsElement>(null);
+  const areaMensagens = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (areaMensagens.current) {
+      areaMensagens.current.scrollTop = areaMensagens.current.scrollHeight;
+    }
+  }, [mensagens, enviando]);
 
   const carregarConversas = useCallback(async () => {
     try {
@@ -38,6 +61,7 @@ export function ChatPanel({ token }: ChatPanelProps) {
   }, [carregarConversas]);
 
   async function abrirConversa(conversaId: string) {
+    if (historico.current) historico.current.open = false;
     setConversaAtivaId(conversaId);
     setErro(null);
     setUltimoPolicyGate(null);
@@ -50,6 +74,7 @@ export function ChatPanel({ token }: ChatPanelProps) {
   }
 
   function novaConversa() {
+    if (historico.current) historico.current.open = false;
     setConversaAtivaId(null);
     setMensagens([]);
     setErro(null);
@@ -130,140 +155,166 @@ export function ChatPanel({ token }: ChatPanelProps) {
   }
 
   return (
-    <div className="chat-layout">
-      <aside className="card" aria-label="Conversas recentes">
-        <button
-          type="button"
-          className="btn btn-primary"
-          style={{ width: '100%' }}
-          onClick={novaConversa}
-        >
-          Nova conversa
-        </button>
-
-        <div className="sidebar-list">
-          {conversas.length === 0 ? (
-            <p className="brand-subtitle" style={{ margin: '8px 0 0' }}>
-              Suas conversas aparecerão aqui.
-            </p>
-          ) : (
-            conversas.map((conv) => (
-              <button
-                key={conv.id}
-                type="button"
-                className={`conversa-item ${conversaAtivaId === conv.id ? 'active' : ''}`}
-                onClick={() => void abrirConversa(conv.id)}
-              >
-                {conv.titulo}
-              </button>
-            ))
-          )}
+    <section className="conversation-workspace" aria-label="Assistente com citações verificadas">
+      <div className="conversation-toolbar">
+        <div className="toolbar-title">
+          <span className="toolbar-icon">
+            <Icon name="chat" />
+          </span>
+          <strong>Conversa</strong>
         </div>
-      </aside>
-
-      <section className="card chat-panel" aria-labelledby="chat-heading">
-        <header className="chat-header">
-          <div>
-            <h2 id="chat-heading" className="card-title" style={{ marginBottom: 0 }}>
-              Assistente RAG com citações verificadas
-            </h2>
-            <div className="brand-subtitle">
-              Respostas renderizadas em texto seguro — zero HTML vindo do modelo.
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <label htmlFor="chat-categoria" className="brand-subtitle" style={{ fontWeight: 600 }}>
-              Categoria:
-            </label>
-            <select
-              id="chat-categoria"
-              className="select"
-              style={{ width: 'auto' }}
-              value={categoria}
-              onChange={(e) => setCategoria(e.target.value)}
-            >
-              <option value="">Todas</option>
-              {CATEGORIAS.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-        </header>
-
-        {erro && (
-          <div className="alert alert-error" role="alert">
-            {erro}
-          </div>
-        )}
-
-        {ultimoPolicyGate && (
-          <div className="alert alert-warning" role="status">
-            Policy gate acionado: não foram encontradas evidências mínimas na base para sustentar a
-            resposta.
-          </div>
-        )}
-
-        <div className="chat-messages" aria-live="polite">
-          {mensagens.length === 0 ? (
-            <div className="empty-state">
-              <p>
-                Faça uma pergunta sobre seus documentos indexados. As respostas incluem citações
-                auditáveis aos trechos recuperados.
-              </p>
-              <div className="chips" style={{ justifyContent: 'center' }}>
-                {SUGESTOES.map((sug) => (
+        <div className="toolbar-actions">
+          <details className="history-menu" ref={historico}>
+            <summary>
+              <Icon name="history" /> Histórico
+            </summary>
+            <div className="history-popover">
+              <div className="popover-heading">Conversas recentes</div>
+              {conversas.length === 0 ? (
+                <p>Suas conversas aparecerão aqui.</p>
+              ) : (
+                conversas.map((conv) => (
                   <button
-                    key={sug}
+                    key={conv.id}
                     type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => void enviarPergunta(sug)}
+                    disabled={enviando}
+                    className={`conversa-item ${conversaAtivaId === conv.id ? 'active' : ''}`}
+                    onClick={() => void abrirConversa(conv.id)}
                   >
-                    {sug}
+                    {conv.titulo}
                   </button>
-                ))}
-              </div>
+                ))
+              )}
             </div>
-          ) : (
-            mensagens.map((msg) => (
+          </details>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={novaConversa}
+            disabled={enviando}
+          >
+            <Icon name="plus" /> Nova conversa
+          </button>
+        </div>
+      </div>
+
+      <div className="conversation-body" ref={areaMensagens} aria-live="polite">
+        {mensagens.length === 0 ? (
+          <div className="welcome-chat">
+            <div className="welcome-art">
+              <KnowledgeIllustration />
+            </div>
+            <div className="welcome-copy">
+              <div className="eyebrow">
+                <Icon name="spark" /> ASSISTENTE DOCUMENTAL
+              </div>
+              <h2>O que você quer descobrir?</h2>
+              <p>
+                Explore sua base de conhecimento com respostas fundamentadas nos seus documentos.
+              </p>
+            </div>
+            <div className="suggestion-grid" aria-label="Sugestões de perguntas">
+              {SUGESTOES.map((sug) => (
+                <button
+                  key={sug.titulo}
+                  type="button"
+                  className="suggestion-card"
+                  onClick={() => {
+                    setPergunta(sug.pergunta);
+                    campoPergunta.current?.focus();
+                  }}
+                >
+                  <span className="suggestion-icon">
+                    <Icon name={sug.icon as IconName} />
+                  </span>
+                  <strong>{sug.titulo}</strong>
+                  <span>
+                    Preparar pergunta <Icon name="arrow" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="message-list">
+            {mensagens.map((msg) => (
               <article
                 key={msg.id}
                 className={`msg ${msg.papel === 'USUARIO' ? 'msg-user' : 'msg-ai'}`}
               >
                 <div className="msg-role">{msg.papel === 'USUARIO' ? 'Você' : 'Assistente'}</div>
-                <p className="msg-text">{msg.conteudo}</p>
+                {msg.papel === 'ASSISTENTE' ? (
+                  <TextoComTabelas texto={msg.conteudo} />
+                ) : (
+                  <p className="msg-text">{msg.conteudo}</p>
+                )}
                 {msg.papel === 'ASSISTENTE' && renderCitacoes(msg.citacoes)}
               </article>
-            ))
-          )}
-        </div>
-
-        <form className="chat-composer" onSubmit={handleSubmit} noValidate>
-          <div className="composer-row">
-            <div className="field" style={{ flex: 1 }}>
-              <label htmlFor="chat-pergunta">Sua pergunta</label>
-              <textarea
-                id="chat-pergunta"
-                className="textarea"
-                placeholder="Pergunte com base nos seus documentos..."
-                value={pergunta}
-                onChange={(e) => setPergunta(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void enviarPergunta(pergunta);
-                  }
-                }}
-              />
+            ))}
+            {enviando && (
+              <div className="thinking" role="status">
+                <Icon name="spark" /> Consultando seus documentos...
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="composer-area">
+        {erro && (
+          <div className="alert alert-error" role="alert">
+            {erro}
+          </div>
+        )}
+        {ultimoPolicyGate && (
+          <div className="alert alert-warning" role="status">
+            Não encontramos evidências suficientes para sustentar a resposta.
+          </div>
+        )}
+        <form className="composer-box" onSubmit={handleSubmit}>
+          <label className="sr-only" htmlFor="chat-pergunta">
+            Sua pergunta
+          </label>
+          <textarea
+            id="chat-pergunta"
+            ref={campoPergunta}
+            placeholder="Faça uma pergunta sobre seus documentos..."
+            value={pergunta}
+            onChange={(e) => setPergunta(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void enviarPergunta(pergunta);
+              }
+            }}
+          />
+          <div className="composer-bottom">
+            <div className="category-control">
+              <Icon name="layers" />
+              <label htmlFor="chat-categoria">Categoria</label>
+              <select
+                id="chat-categoria"
+                value={categoria}
+                onChange={(e) => setCategoria(e.target.value)}
+              >
+                <option value="">Todas</option>
+                {CATEGORIAS.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
             </div>
-            <button type="submit" className="btn btn-primary" disabled={enviando}>
-              {enviando ? 'Consultando...' : 'Perguntar'}
+            <button
+              type="submit"
+              className="btn btn-primary send-button"
+              disabled={enviando || !pergunta.trim()}
+            >
+              {enviando ? 'Consultando...' : 'Perguntar'} <Icon name="send" />
             </button>
           </div>
         </form>
-      </section>
-    </div>
+        <p className="composer-hint">Tecla Enter para enviar · Shift + Enter para nova linha</p>
+      </div>
+    </section>
   );
 }

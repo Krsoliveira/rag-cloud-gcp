@@ -1,0 +1,81 @@
+[
+  {
+    "id": "receita",
+    "paginas": [
+      [
+        [
+          "Ano",
+          "Receita"
+        ],
+        [
+          "2024",
+          "100000"
+        ],
+        [
+          "2025",
+          "150000"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "estoque",
+    "paginas": [
+      [
+        [
+          "Produto",
+          "Unidades",
+          "Setor"
+        ],
+        [
+          "A",
+          "10",
+          "Norte"
+        ],
+        [
+          "B",
+          "25",
+          "Sul"
+        ],
+        [
+          "C",
+          "12",
+          "Norte"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "periodos",
+    "paginas": [
+      [
+        [
+          "Periodo",
+          "Total"
+        ],
+        [
+          "Jan",
+          "30"
+        ],
+        [
+          "Fev",
+          "40"
+        ]
+      ],
+      [
+        [
+          "Periodo",
+          "Total"
+        ],
+        [
+          "Mar",
+          "50"
+        ],
+        [
+          "Abr",
+          "60"
+        ]
+      ]
+    ]
+  }
+]

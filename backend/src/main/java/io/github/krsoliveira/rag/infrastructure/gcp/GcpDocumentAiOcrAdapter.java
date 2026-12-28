@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -28,21 +29,24 @@ import tools.jackson.databind.ObjectMapper;
 @ConditionalOnProperty(name = "app.cloud.provider", havingValue = "gcp")
 public class GcpDocumentAiOcrAdapter implements OcrPort {
 
-  private static final int MAX_PAGINAS_POR_REQUISICAO = 30;
+  private static final int MAX_PAGINAS_POR_REQUISICAO = 15;
   private static final int MAX_TENTATIVAS = 3;
 
   private final GcpProperties properties;
   private final GcpCredentialsProvider credentialsProvider;
   private final ObjectMapper objectMapper;
   private final HttpClient httpClient;
+  private final String layoutProcessorId;
 
   public GcpDocumentAiOcrAdapter(
       GcpProperties properties,
       GcpCredentialsProvider credentialsProvider,
-      ObjectMapper objectMapper) {
+      ObjectMapper objectMapper,
+      @Value("${app.gcp.document-ai-layout-processor-id:}") String layoutProcessorId) {
     this.properties = properties;
     this.credentialsProvider = credentialsProvider;
     this.objectMapper = objectMapper;
+    this.layoutProcessorId = layoutProcessorId;
     this.httpClient =
         HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(properties.httpTimeoutSeconds()))
@@ -50,16 +54,26 @@ public class GcpDocumentAiOcrAdapter implements OcrPort {
   }
 
   @Override
+  public boolean usarLayoutPdf() {
+    return layoutProcessorId != null && !layoutProcessorId.isBlank();
+  }
+
+  @Override
   public List<PaginaExtraida> extrairTextoPdf(byte[] conteudoPdf) {
     String projectId = credentialsProvider.exigirProjectId();
     String location = exigir(properties.documentAiLocation(), "GCP_DOCUMENT_AI_LOCATION");
-    String processorId = exigir(properties.documentAiProcessorId(), "GCP_DOCUMENT_AI_PROCESSOR_ID");
+    String processorId =
+        usarLayoutPdf()
+            ? layoutProcessorId.trim()
+            : exigir(properties.documentAiProcessorId(), "GCP_DOCUMENT_AI_PROCESSOR_ID");
 
     URI endpoint =
         URI.create(
             "https://"
                 + location
-                + "-documentai.googleapis.com/v1/projects/"
+                + "-documentai.googleapis.com/"
+                + (usarLayoutPdf() ? "v1beta3" : "v1")
+                + "/projects/"
                 + projectId
                 + "/locations/"
                 + location
@@ -73,8 +87,16 @@ public class GcpDocumentAiOcrAdapter implements OcrPort {
       for (int inicio = 0; inicio < total; inicio += MAX_PAGINAS_POR_REQUISICAO) {
         int fim = Math.min(inicio + MAX_PAGINAS_POR_REQUISICAO, total);
         byte[] fatiaPdf = extrairFatiaPdf(doc, inicio, fim);
-        String textoFatia = chamarDocumentAi(endpoint, fatiaPdf);
-        todasPaginas.add(new PaginaExtraida(inicio + 1, textoFatia));
+        JsonNode documento = chamarDocumentAi(endpoint, fatiaPdf);
+        if (usarLayoutPdf()) {
+          List<PaginaExtraida> paginas = DocumentAiLayoutFormatter.formatar(documento, inicio);
+          if (paginas.isEmpty()) {
+            throw new IllegalStateException("Layout Parser não retornou blocos estruturados.");
+          }
+          todasPaginas.addAll(paginas);
+        } else {
+          adicionarPaginasOcr(documento, inicio, todasPaginas);
+        }
       }
       return todasPaginas;
     } catch (IOException ex) {
@@ -94,7 +116,36 @@ public class GcpDocumentAiOcrAdapter implements OcrPort {
     }
   }
 
-  private String chamarDocumentAi(URI endpoint, byte[] pdfBytes) {
+  private void adicionarPaginasOcr(JsonNode documento, int inicio, List<PaginaExtraida> destino) {
+    String texto = documento.path("text").asString("");
+    JsonNode paginas = documento.path("pages");
+    if (!paginas.isArray() || paginas.isEmpty()) {
+      if (!texto.isBlank()) {
+        destino.add(new PaginaExtraida(inicio + 1, texto));
+      }
+      return;
+    }
+    int numero = 0;
+    for (JsonNode pagina : paginas) {
+      numero++;
+      StringBuilder trecho = new StringBuilder();
+      for (JsonNode segmento : pagina.path("layout").path("textAnchor").path("textSegments")) {
+        int de = segmento.path("startIndex").asInt(0);
+        int ate = segmento.path("endIndex").asInt(0);
+        int tamanho = texto.codePointCount(0, texto.length());
+        if (de >= 0 && ate >= de && ate <= tamanho) {
+          trecho.append(texto, texto.offsetByCodePoints(0, de), texto.offsetByCodePoints(0, ate));
+        }
+      }
+      if (!trecho.isEmpty()) {
+        destino.add(
+            new PaginaExtraida(
+                inicio + pagina.path("pageNumber").asInt(numero), trecho.toString()));
+      }
+    }
+  }
+
+  private JsonNode chamarDocumentAi(URI endpoint, byte[] pdfBytes) {
     String body =
         objectMapper.writeValueAsString(
             Map.of(
@@ -116,7 +167,7 @@ public class GcpDocumentAiOcrAdapter implements OcrPort {
         HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
           JsonNode root = objectMapper.readTree(resp.body());
-          return root.path("document").path("text").asString("");
+          return root.path("document");
         }
         if ((resp.statusCode() == 429 || resp.statusCode() >= 500) && tentativa < MAX_TENTATIVAS) {
           aguardarBackoff(tentativa);

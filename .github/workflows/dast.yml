@@ -1,6 +1,8 @@
 name: dast
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened]
   push:
     branches: [develop, main]
   schedule:
@@ -12,7 +14,7 @@ permissions:
 
 concurrency:
   group: dast-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   dast-owasp-zap:
@@ -50,6 +52,7 @@ jobs:
           docker run -d --name rag-backend --network dast-net \
             -p 127.0.0.1:8080:8080 \
             -e APP_CLOUD_PROVIDER=local \
+            -e SPRINGDOC_API_DOCS_ENABLED=true \
             -e JWT_SECRET="$JWT_SEC" \
             -e DB_HOST=rag-pgvector \
             -e DB_PORT=5432 \
@@ -66,14 +69,39 @@ jobs:
           echo "Backend nao respondeu /health em 60s."
           docker logs rag-backend || true
           exit 1
+      - name: Verificar autenticação e isolamento na API efêmera
+        run: python3 -B scripts/testar_api_seguranca.py
+      - name: Criar identidade efêmera para o ZAP
+        run: |
+          TOKEN=$(python3 -B scripts/testar_api_seguranca.py --token-zap)
+          echo "::add-mask::$TOKEN"
+          echo "ZAP_TEST_TOKEN=$TOKEN" >> "$GITHUB_ENV"
       - name: Executar OWASP ZAP Baseline
         uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
-          target: http://127.0.0.1:8080/health
+          target: http://127.0.0.1:8080/v3/api-docs
           rules_file_name: .zap/rules.tsv
-          cmd_options: '-a'
+          cmd_options: '-a -I -P 18090 -T 3'
+          artifact_name: zap-baseline
           allow_issue_writing: false
           fail_action: true
+      - name: Executar ZAP API Scan somente no ambiente efêmero
+        uses: zaproxy/action-api-scan@87cbefa93fef0b1aaa491a01686167361aa397b5
+        env:
+          ZAP_AUTH_HEADER: Authorization
+          ZAP_AUTH_HEADER_VALUE: Bearer ${{ env.ZAP_TEST_TOKEN }}
+          ZAP_AUTH_HEADER_SITE: 127.0.0.1
+        with:
+          target: http://127.0.0.1:8080/v3/api-docs
+          format: openapi
+          rules_file_name: .zap/rules.tsv
+          cmd_options: '-a -I -P 18091 -T 3'
+          artifact_name: zap-api
+          allow_issue_writing: false
+          fail_action: true
+      - name: Resumir causas de erros do backend
+        if: always()
+        run: docker logs rag-backend 2>&1 | python3 -B scripts/resumir_erros_api.py
       - name: Remover ambiente efemero
         if: always()
         run: |

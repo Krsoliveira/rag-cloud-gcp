@@ -9,11 +9,11 @@
 
 Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organização, busca híbrida e conversa fundamentada sobre documentos pessoais (PDF, DOCX, TXT e Markdown). Construída com **arquitetura hexagonal** em Java 21 (Spring Boot), frontend React + TypeScript, **PostgreSQL 17 + pgvector** e integrações **Google Cloud** (Cloud Storage, Document AI, Cloud Tasks e Vertex AI).
 
-> **Estado atual:** Fase 1 e toda a **Fase 2 (2A, CI/Segurança + SBOM CycloneDX, 2B JWT/Segurança, 2C Pipeline/GCP/Golden Set e 2D Frontend React + TypeScript + Prints de demonstração)** implementados. Pronto para publicação no GitHub, configuração das proteções de branch ([ADR-0002](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md)) e deploy em staging/produção.
+> **Estado atual:** a plataforma inclui ingestão, busca híbrida, conversa fundamentada e interface web. A configuração de recursos GCP e as proteções de branch dependem do ambiente. Consulte as decisões de processo no [ADR-0002](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md).
 
 ---
 
-## Principais capacidades planejadas
+## Principais capacidades
 
 - **Isolamento multiusuário:** autenticação JWT com hash seguro de senha e autorização por objeto (`usuario_id`) aplicada em toda consulta SQL, vetorial e de armazenamento.
 - **Ingestão assíncrona idempotente:** validação de tipo por extensão, MIME e *magic bytes*, deduplicação por hash SHA-256, fila via Cloud Tasks e OCR condicional no Document AI.
@@ -21,6 +21,7 @@ Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organiza�
 - **Busca híbrida com `pgvector`:** combinação de similaridade vetorial (índice HNSW, métrica cosseno) com busca textual (`tsvector` em português) via *Reciprocal Rank Fusion* (RRF).
 - **Embeddings versionados:** uso assimétrico de `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` com dimensão e versão do modelo persistidas por chunk para reindexação segura.
 - **Respostas fundamentadas:** Vertex AI (Google Gemini) devolvendo JSON estruturado com citações explícitas aos trechos recuperados e *policy gate* quando não há evidência suficiente.
+- **Consultas a tabelas:** Markdown e DOCX preservam cabeçalhos. PDFs podem usar o Layout Parser do Document AI. O chat exibe tabelas e calcula operações explícitas entre duas linhas. Consulte [limites, configuração e avaliação](docs/rag-tabelas-e-avaliacao.md).
 - **Execução desacoplada:** adaptadores locais/determinísticos (`APP_CLOUD_PROVIDER=local`) permitem rodar e testar tudo sem credenciais GCP reais.
 
 ---
@@ -49,11 +50,14 @@ Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organiza�
 └──────────────┘                        │          └──────────────┘
                                   ┌─────▼────────┐
                                   │ Document AI  │
-                                  │ (OCR <=30 p) │
+                                  │ (lotes <=15 p)│
                                   └──────────────┘
 ```
 
 Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes estão em [`docs/architecture.md`](docs/architecture.md) e no [`ADR-0001`](docs/adr/0001-arquitetura-rag-hexagonal-pgvector-gcp.md).
+
+Consulte também o [runbook operacional](docs/runbook.md), o [guia de qualidade e segurança](docs/qualidade-e-seguranca.md) e o [guia de tabelas e avaliação](docs/rag-tabelas-e-avaliacao.md).
+As rotas e os exemplos de uso estão no [guia da API](docs/api.md).
 
 ---
 
@@ -90,6 +94,7 @@ Capturas reais da interface React + TypeScript executando com documentos 100% fi
 
 - **Java 21** (JDK LTS)
 - **Node.js 20+** e npm
+- **Maven** para executar o backend e os testes Java
 - **Docker** (para PostgreSQL 17 + `pgvector` local e testes de integração com Testcontainers)
 - **Conta Google Cloud** *(opcional — necessária apenas quando `APP_CLOUD_PROVIDER=gcp`)*
 
@@ -100,19 +105,24 @@ Capturas reais da interface React + TypeScript executando com documentos 100% fi
 O pipeline em `.github/workflows/` e a metodologia de issues/labels estão documentados no [`ADR-0002`](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md):
 
 - **Qualidade e testes:** Spotless (Google Java Format), ArchUnit, JUnit 5 + Testcontainers (`pgvector/pgvector:pg17`) e catraca **JaCoCo** (`LINE >= 70%` em `domain.model` e `application.service`).
-- **Segredos e SAST:** Gitleaks (`.gitleaks.toml`), Semgrep (`p/java`, `p/owasp-top-ten`, `p/secrets`, `p/security-audit`, `p/dockerfile`) e CodeQL (em repositório público).
-- **Contêiner, dependências e SBOM:** Hadolint (`backend/Dockerfile`), Trivy (`fs`, `config` e `image`), Dependabot semanal, geração de **SBOM CycloneDX JSON** no build Maven (`backend/target/sbom.json`) e no CI, anexo automático em releases (`release.yml`) e varredura semanal da SBOM da última release.
-- **DAST:** OWASP ZAP Baseline (`.github/workflows/dast.yml`, `.zap/rules.tsv`) contra ambiente efêmero (`pgvector` + backend).
+- **Segredos e SAST:** Gitleaks (`.gitleaks.toml`), Semgrep com relatório SARIF e CodeQL em repositório público.
+- **Contêiner, dependências e SBOM:** Hadolint, Trivy (`fs`, `config` e `image`), Dependabot e SBOMs CycloneDX das aplicações e imagens. A release anexa os arquivos e o fluxo semanal verifica as SBOMs publicadas.
+- **DAST:** OWASP ZAP Baseline e API Scan via OpenAPI em ambiente efêmero (`.github/workflows/dast.yml`, `.zap/rules.tsv`), com testes autenticados de isolamento.
+- **Avaliação de recuperação:** Golden Set no backend e testes Python das métricas no job `avaliacao-rag`.
+
+Consulte [qualidade e segurança](docs/qualidade-e-seguranca.md) para escopo, limitações e triagem.
 - **Higiene do PR:** Conventional Commits, tamanho alvo de até ~400 linhas (bloqueio acima de 800 sem exceção) e bloqueio de edição/exclusão de migrações Flyway existentes.
 - **Issues e labels:** scripts idempotentes em [`scripts/setup-github-labels.ps1`](scripts/setup-github-labels.ps1) e [`scripts/setup-github-labels.sh`](scripts/setup-github-labels.sh).
 
-## Execução local e testes (Incremento 2A)
+## Execução local e testes
 
 1. Copie o template de ambiente na raiz do projeto:
 
    ```bash
    cp .env.example .env
    ```
+
+   O Docker Compose lê `.env` automaticamente. O Maven usa as variáveis do processo ou os padrões do perfil `dev`; se alterar os valores locais do banco, exporte os mesmos valores antes de iniciar o backend. Não reutilize valores de desenvolvimento em produção.
 
 2. Suba o PostgreSQL 17 com `pgvector`:
 
@@ -138,7 +148,7 @@ O pipeline em `.github/workflows/` e a metodologia de issues/labels estão docum
 
    ```bash
    cd frontend
-   npm install
+   npm ci
    npm run dev        # http://localhost:5173 (proxy /api -> localhost:8080)
    npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
    ```
@@ -194,3 +204,5 @@ Distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE) para mais detalhe
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Kaique_Rafael-0A66C2?style=flat-square&logo=linkedin)](https://www.linkedin.com/in/kaique-rafael-oliveira-858294166/)
 [![GitHub](https://img.shields.io/badge/GitHub-Krsoliveira-181717?style=flat-square&logo=github)](https://github.com/Krsoliveira)
+
+Consulte a [validação de qualidade e staging](docs/validacao-qualidade.md) para os experimentos e verificações de release.

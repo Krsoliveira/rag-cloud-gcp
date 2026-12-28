@@ -13,6 +13,8 @@ import io.github.krsoliveira.rag.domain.port.ConversaRepositoryPort;
 import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort;
 import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort.CitacaoGerada;
 import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort.RespostaFundamentada;
+import io.github.krsoliveira.rag.domain.service.CalculadoraTabela;
+import io.github.krsoliveira.rag.domain.service.TextoEntrada;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -63,6 +65,9 @@ public class ChatRagService {
       throw new ValidacaoDominioException("pergunta_vazia", "A pergunta não pode estar vazia.");
     }
 
+    TextoEntrada.validar(pergunta);
+    TextoEntrada.validar(categoria);
+
     String perguntaLimpa = pergunta.trim();
     Instant agora = clock.instant();
     Conversa conversa =
@@ -84,13 +89,25 @@ public class ChatRagService {
     RespostaChat respostaFinal;
     if (!possuiEvidenciaMinima(chunks)) {
       respostaFinal = new RespostaChat(conversa.id(), MSG_SEM_EVIDENCIA, false, List.of());
+    } else if (CalculadoraTabela.reconhece(perguntaLimpa)) {
+      var calculo = CalculadoraTabela.calcular(perguntaLimpa, chunks);
+      respostaFinal =
+          calculo
+              .map(c -> new RespostaChat(conversa.id(), c.resposta(), true, List.of(c.citacao())))
+              .orElseGet(() ->
+                  new RespostaChat(
+                      conversa.id(),
+                      "Não encontrei uma tabela única com as duas linhas e a coluna solicitadas. "
+                          + "Informe os nomes exatos ou restrinja a categoria.",
+                      false,
+                      List.of()));
     } else {
       RespostaFundamentada gerada = geradorRespostaPort.gerarResposta(perguntaLimpa, chunks);
       List<CitacaoPersistida> citacoesValidadas =
           validarCitacoesContraContexto(gerada.citacoes(), chunks);
       boolean suficiente = gerada.evidenciaSuficiente() && !citacoesValidadas.isEmpty();
       String texto =
-          gerada.resposta() == null || gerada.resposta().isBlank()
+          !suficiente || gerada.resposta() == null || gerada.resposta().isBlank()
               ? MSG_SEM_EVIDENCIA
               : gerada.resposta().trim();
       respostaFinal = new RespostaChat(conversa.id(), texto, suficiente, citacoesValidadas);
@@ -165,6 +182,11 @@ public class ChatRagService {
       if (real == null) {
         continue;
       }
+      if (c.trecho() != null
+          && !c.trecho().isBlank()
+          && !trechoPertenceAoConteudo(real.conteudo(), c.trecho())) {
+        continue;
+      }
       String trecho =
           (c.trecho() == null || c.trecho().isBlank())
               ? truncarTrecho(real.conteudo())
@@ -183,5 +205,14 @@ public class ChatRagService {
 
   private String truncarTrecho(String texto) {
     return texto.length() > 240 ? texto.substring(0, 240) + "..." : texto;
+  }
+
+  private String normalizarEspacos(String texto) {
+    return texto.trim().replaceAll("\\s+", " ");
+  }
+
+  private boolean trechoPertenceAoConteudo(String conteudo, String trecho) {
+    String citado = normalizarEspacos(trecho).replaceFirst("(?:\\.\\.\\.|…)$", "").trim();
+    return !citado.isEmpty() && normalizarEspacos(conteudo).contains(citado);
   }
 }
