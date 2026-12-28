@@ -1,0 +1,36 @@
+{
+  "document-ai-layout": {
+    "linhas_corretas": 19,
+    "linhas_extraidas": 19,
+    "linhas_esperadas": 19,
+    "precisao_linhas": 1.0,
+    "recall_linhas": 1.0,
+    "latencia_media_ms": 6859.153036933334,
+    "latencia_amostras": 15,
+    "latencia_mediana_ms": 6679.945656,
+    "latencia_p95_ms": 12746.53337,
+    "custo_estimado_total": 0.18,
+    "consultas": 5,
+    "paginas_encontradas_top5": 5,
+    "mrr_pagina_top5": 1.0,
+    "calculos_emitidos": 5,
+    "respostas_corretas": 5
+  },
+  "pdfbox-local": {
+    "linhas_corretas": 0,
+    "linhas_extraidas": 0,
+    "linhas_esperadas": 19,
+    "precisao_linhas": null,
+    "recall_linhas": 0.0,
+    "latencia_media_ms": 14.430493219999999,
+    "latencia_amostras": 50,
+    "latencia_mediana_ms": 11.1506495,
+    "latencia_p95_ms": 39.395997,
+    "custo_estimado_total": 0.0,
+    "consultas": 5,
+    "paginas_encontradas_top5": 5,
+    "mrr_pagina_top5": 1.0,
+    "calculos_emitidos": 0,
+    "respostas_corretas": 0
+  }
+}
