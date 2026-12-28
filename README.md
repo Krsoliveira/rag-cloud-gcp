@@ -109,22 +109,22 @@ Consulte a [arquitetura detalhada](docs/architecture.md), o [ADR-0001](docs/adr/
 
 ## Demonstração visual
 
-Capturas reais da interface com documentos fictícios.
+Capturas da interface atual com documentos fictícios e respostas simuladas da API para demonstração.
 
 ### Chat com fontes
 
-![Chat fundamentado com citações verificadas](docs/assets/demo-chat-citacoes-v1.png)
+![Chat fundamentado com citações verificadas](docs/assets/demo-chat-citacoes-v2.png)
 
 <details>
 <summary>Ver documentos, busca híbrida e versão mobile</summary>
 
 ### Documentos e inspetor de chunks
 
-![Documentos indexados e inspetor de chunks](docs/assets/demo-documentos-chunks-v1.png)
+![Documentos indexados e inspetor de chunks](docs/assets/demo-documentos-chunks-v2.png)
 
 ### Busca híbrida
 
-![Busca híbrida com scores RRF, vetorial e lexical](docs/assets/demo-busca-hibrida-v1.png)
+![Busca híbrida com scores RRF, vetorial e lexical](docs/assets/demo-busca-hibrida-v2.png)
 
 ### Versão mobile
 
