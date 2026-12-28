@@ -47,7 +47,7 @@ A avaliação comportamental com o modelo real exige revisão de respostas e fon
 ## GCP
 
 A partir de uma sessão autenticada, execute
-`scripts/validar-staging-gcp.ps1 -Region REGIAO -Queue FILA -Service SERVICO -ServiceAccount EMAIL`.
+`scripts/validar-staging-gcp.ps1 -Project PROJETO -Region REGIAO -Queue FILA -Service SERVICO -ServiceAccount EMAIL`.
 O script verifica ADC, projeto e existência dos recursos por comandos somente leitura.
 A identidade do CLI pode diferir da identidade ADC. Revise IAM de ambas.
 Em staging autorizado, configure audiência OIDC e conta de serviço, envie uma ingestão de teste

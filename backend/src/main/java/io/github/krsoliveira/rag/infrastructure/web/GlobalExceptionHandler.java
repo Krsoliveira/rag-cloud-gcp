@@ -10,6 +10,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -129,7 +130,8 @@ public class GlobalExceptionHandler implements ResponseBodyAdvice<Object> {
     HttpMessageNotReadableException.class,
     ServletRequestBindingException.class,
     MissingServletRequestPartException.class,
-    MultipartException.class
+    MultipartException.class,
+    InvalidParameterException.class
   })
   public ProblemDetail handleRequisicaoInvalida(Exception ex, HttpServletRequest request) {
     ProblemDetail problem =

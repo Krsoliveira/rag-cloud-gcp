@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [string]$Project = "meu-rag-java-2026",
+    [Parameter(Mandatory)][string]$Project,
     [Parameter(Mandatory)][string]$Region,
     [Parameter(Mandatory)][string]$Queue,
     [Parameter(Mandatory)][string]$Service,

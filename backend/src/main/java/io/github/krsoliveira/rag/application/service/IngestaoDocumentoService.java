@@ -21,6 +21,7 @@ import io.github.krsoliveira.rag.domain.port.OcrPort;
 import io.github.krsoliveira.rag.domain.port.VectorStorePort;
 import io.github.krsoliveira.rag.domain.service.ChunkerEstruturado;
 import io.github.krsoliveira.rag.domain.service.ContextualizadorTabela;
+import io.github.krsoliveira.rag.domain.service.TextoEntrada;
 import io.github.krsoliveira.rag.domain.service.ValidadorArquivoUpload;
 import io.github.krsoliveira.rag.domain.service.ValidadorArquivoUpload.ArquivoValidado;
 import java.time.Clock;
@@ -161,6 +162,7 @@ public class IngestaoDocumentoService {
 
   public PaginaResultado<Documento> listarDocumentos(
       UUID usuarioId, String categoria, int pagina, int tamanho) {
+    TextoEntrada.validar(categoria);
     int paginaSegura = Math.max(0, pagina);
     int tamanhoSeguro = limitarTamanhoPagina(tamanho);
     String cat = (categoria == null || categoria.isBlank()) ? null : categoria.trim();
