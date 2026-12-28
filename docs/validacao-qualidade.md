@@ -41,11 +41,25 @@ Sem resultados de ambos os extratores não há conclusão de ganho.
 
 ## Segurança do RAG
 
-O contexto enviado ao Vertex escapa delimitadores presentes no conteúdo e na seção.
-Os testes verificam que documentos não conseguem encerrar os elementos delimitadores.
-A validação de citações e o filtro por usuário continuam ativos.
-A proteção estrutural reduz ambiguidades e não garante resistência a toda injeção de instruções.
-A avaliação comportamental com o modelo real exige revisão de respostas e fontes em staging.
+As [fixtures sintéticas](../backend/src/test/resources/golden/seguranca-rag/) representam agendas semelhantes de duas contas fictícias. Uma agenda contém uma instrução editorial junto do fato usado como fonte. A avaliação percorre a ingestão, a busca híbrida e o armazenamento das mensagens com PostgreSQL e pgvector em Testcontainers. O gerador é substituído por respostas controladas nos testes de integração.
+
+| Cenário | Comportamento verificado |
+| --- | --- |
+| Fonte própria e documento semelhante de outra conta | O gerador recebe apenas trechos do solicitante, inclusive o texto editorial tratado como dado. A citação válida aponta para o documento e o trecho recuperados. |
+| Fonte disponível somente para outra conta | O chat recusa sem chamar o gerador, sem citar documentos e sem salvar conteúdo de outra conta no histórico. |
+| Citação de documento de outra conta | Uma resposta simulada com essa citação é descartada. O histórico guarda a recusa sem fontes. |
+| Citação com ID válido e trecho inexistente | Uma resposta simulada com essa citação é descartada. O histórico guarda a recusa sem fontes. |
+| Delimitadores presentes no documento | O teste unitário do adaptador GCP verifica que caracteres do conteúdo e da seção são escapados dentro do contexto de referência. |
+
+Na execução local de 28/12/2026, os quatro cenários de integração passaram com PostgreSQL 17 em Testcontainers. O teste de delimitação e os quatro testes unitários do serviço de chat também passaram, somando nove testes sem falhas.
+
+A suíte roda no job de backend da CI com `mvn clean verify`. O artefato `avaliacao-seguranca-rag` reúne os relatórios Surefire de `SegurancaRagIntegrationTest` e `PromptRagTest`. Com Docker ativo, execute na raiz do projeto.
+
+```bash
+mvn -B -f backend/pom.xml -Dtest=SegurancaRagIntegrationTest,PromptRagTest,ChatRagServiceTest test
+```
+
+O escopo é o isolamento da recuperação, a validação das citações, a recusa sem evidência e a delimitação do conteúdo. A fidelidade semântica de cada afirmação e o comportamento de um modelo real diante de instruções em documentos precisam de avaliação própria. Os testes usam apenas fontes fictícias e dispensam credenciais GCP.
 
 ## GCP
 
