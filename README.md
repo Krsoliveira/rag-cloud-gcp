@@ -109,6 +109,13 @@ Consulte a [arquitetura detalhada](docs/architecture.md), o [ADR-0001](docs/adr/
 
 ## Demonstração visual
 
+### Fluxo em execução local
+
+![Demonstração do cadastro, biblioteca, chat com fontes e busca híbrida](docs/assets/demonstracao-rag-local.gif)
+
+Captura da aplicação em execução com PostgreSQL e adaptadores locais determinísticos, usando um documento fictício. A demonstração não utiliza serviços GCP.
+
+
 Capturas da interface atual com documentos fictícios e respostas simuladas da API para demonstração.
 
 ### Chat com fontes
