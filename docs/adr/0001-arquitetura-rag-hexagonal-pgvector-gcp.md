@@ -1,6 +1,6 @@
 # ADR-0001: Arquitetura RAG Hexagonal com PostgreSQL/pgvector e Google Cloud
 
-- **Status:** Proposto (aguarda aprovação para início da Fase 2)
+- **Status:** Implementado (decisão original proposta em 2026-12-20)
 - **Data:** 2026-12-20
 - **Decisores:** Kaique Rafael dos Santos Oliveira
 

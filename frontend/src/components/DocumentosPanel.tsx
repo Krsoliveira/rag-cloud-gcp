@@ -2,12 +2,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../services/api';
 import type { ChunkResponse, DocumentoResponse, StatusDocumento } from '../types/api';
 import { Icon } from './Icon';
+import { CATEGORIAS, ROTULOS_CATEGORIA } from '../constants/categorias';
 
 interface DocumentosPanelProps {
   token: string;
 }
-
-const CATEGORIAS = ['geral', 'estudos', 'arquitetura', 'nuvem', 'pessoal'];
 
 const ROTULOS_SITUACAO: Record<StatusDocumento, string> = {
   INDEXADO: 'Indexado',
@@ -228,7 +227,7 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
             >
               {CATEGORIAS.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat}
+                  {ROTULOS_CATEGORIA[cat]}
                 </option>
               ))}
             </select>
@@ -255,7 +254,7 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
               <option value="">Todas</option>
               {CATEGORIAS.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat}
+                  {ROTULOS_CATEGORIA[cat]}
                 </option>
               ))}
             </select>

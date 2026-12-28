@@ -11,16 +11,12 @@ import io.github.krsoliveira.rag.domain.model.ResultadoBuscaChunk;
 import io.github.krsoliveira.rag.domain.model.UuidV7;
 import io.github.krsoliveira.rag.domain.port.ConversaRepositoryPort;
 import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort;
-import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort.CitacaoGerada;
 import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort.RespostaFundamentada;
 import io.github.krsoliveira.rag.domain.service.CalculadoraTabela;
 import io.github.krsoliveira.rag.domain.service.TextoEntrada;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 public class ChatRagService {
@@ -104,7 +100,7 @@ public class ChatRagService {
     } else {
       RespostaFundamentada gerada = geradorRespostaPort.gerarResposta(perguntaLimpa, chunks);
       List<CitacaoPersistida> citacoesValidadas =
-          validarCitacoesContraContexto(gerada.citacoes(), chunks);
+          ValidadorCitacoes.validar(gerada.citacoes(), chunks);
       boolean suficiente = gerada.evidenciaSuficiente() && !citacoesValidadas.isEmpty();
       String texto =
           !suficiente || gerada.resposta() == null || gerada.resposta().isBlank()
@@ -161,58 +157,5 @@ public class ChatRagService {
     }
     return chunks.stream()
         .anyMatch(c -> c.scoreVetorial() >= minVectorScore || c.scoreLexical() > 0.0);
-  }
-
-  /** Descarta qualquer chunkId inventado pelo modelo para evitar citações alucinadas. */
-  private List<CitacaoPersistida> validarCitacoesContraContexto(
-      List<CitacaoGerada> citacoesModelo, List<ResultadoBuscaChunk> chunks) {
-    if (citacoesModelo == null || citacoesModelo.isEmpty()) {
-      return List.of();
-    }
-    Map<UUID, ResultadoBuscaChunk> porId = new LinkedHashMap<>();
-    for (ResultadoBuscaChunk chunk : chunks) {
-      porId.put(chunk.chunkId(), chunk);
-    }
-    List<CitacaoPersistida> validas = new ArrayList<>();
-    for (CitacaoGerada c : citacoesModelo) {
-      if (c == null || c.chunkId() == null) {
-        continue;
-      }
-      ResultadoBuscaChunk real = porId.get(c.chunkId());
-      if (real == null) {
-        continue;
-      }
-      if (c.trecho() != null
-          && !c.trecho().isBlank()
-          && !trechoPertenceAoConteudo(real.conteudo(), c.trecho())) {
-        continue;
-      }
-      String trecho =
-          (c.trecho() == null || c.trecho().isBlank())
-              ? truncarTrecho(real.conteudo())
-              : c.trecho().trim();
-      validas.add(
-          new CitacaoPersistida(
-              real.chunkId(),
-              real.documentoId(),
-              real.secao(),
-              real.paginaInicio(),
-              real.paginaFim(),
-              trecho));
-    }
-    return validas;
-  }
-
-  private String truncarTrecho(String texto) {
-    return texto.length() > 240 ? texto.substring(0, 240) + "..." : texto;
-  }
-
-  private String normalizarEspacos(String texto) {
-    return texto.trim().replaceAll("\\s+", " ");
-  }
-
-  private boolean trechoPertenceAoConteudo(String conteudo, String trecho) {
-    String citado = normalizarEspacos(trecho).replaceFirst("(?:\\.\\.\\.|…)$", "").trim();
-    return !citado.isEmpty() && normalizarEspacos(conteudo).contains(citado);
   }
 }
