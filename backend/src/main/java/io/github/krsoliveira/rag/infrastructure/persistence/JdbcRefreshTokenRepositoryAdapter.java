@@ -54,17 +54,18 @@ public class JdbcRefreshTokenRepositoryAdapter implements RefreshTokenRepository
   }
 
   @Override
-  public void revogarPorId(UUID tokenId, Instant revogadoEm) {
-    jdbcClient
-        .sql(
-            """
-            UPDATE refresh_tokens
-            SET revogado_em = :revogadoEm
-            WHERE id = :id AND revogado_em IS NULL
-            """)
-        .param("id", tokenId)
-        .param("revogadoEm", Timestamp.from(revogadoEm))
-        .update();
+  public boolean revogarPorId(UUID tokenId, Instant revogadoEm) {
+    return jdbcClient
+            .sql(
+                """
+                UPDATE refresh_tokens
+                SET revogado_em = :revogadoEm
+                WHERE id = :id AND revogado_em IS NULL
+                """)
+            .param("id", tokenId)
+            .param("revogadoEm", Timestamp.from(revogadoEm))
+            .update()
+        == 1;
   }
 
   @Override
