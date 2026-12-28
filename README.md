@@ -4,10 +4,14 @@
 
 **Busca híbrida e conversas com fontes sobre seus documentos.**
 
-<img src="docs/assets/hero-rag-cloud-v1.png" alt="Ilustração de documentos conectados a um índice vetorial e a uma resposta" width="100%" />
+[**Release v0.2.2**](https://github.com/Krsoliveira/rag-cloud-gcp/releases/tag/v0.2.2) · [Resultados do Golden Set](docs/validacao-qualidade.md#recuperação-e-tabelas)
 
-[![CI](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml?query=branch%3Adevelop)
-[![DAST](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml/badge.svg?branch=develop)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml?query=branch%3Adevelop)
+![Demonstração do cadastro, biblioteca, chat com fontes e busca híbrida](docs/assets/demonstracao-rag-local.gif)
+
+**Demonstração local** · Cadastro, biblioteca, chat com fontes e busca híbrida com dados fictícios.
+
+[![CI](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml?query=branch%3Amain)
+[![DAST](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml/badge.svg?branch=main)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml?query=branch%3Amain)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?style=flat-square&logo=react&logoColor=black)
@@ -107,14 +111,7 @@ Para decisões e operação, consulte o [índice de ADRs](docs/adr/README.md), o
 
 ## Demonstração visual
 
-### Fluxo em execução local
-
-![Demonstração do cadastro, biblioteca, chat com fontes e busca híbrida](docs/assets/demonstracao-rag-local.gif)
-
-Captura da aplicação em execução com PostgreSQL e adaptadores locais determinísticos, usando um documento fictício. A demonstração não utiliza serviços GCP.
-
-
-Capturas da interface atual com documentos fictícios e respostas simuladas da API para demonstração.
+O GIF no início do README mostra a aplicação com PostgreSQL, adaptadores locais determinísticos e um documento fictício. As capturas abaixo usam documentos fictícios e respostas simuladas da API.
 
 ### Chat com fontes
 
