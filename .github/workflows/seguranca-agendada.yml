@@ -58,6 +58,7 @@ jobs:
             echo "Nenhuma release publicada ainda; pulando varredura da SBOM da release."
             exit 0
           fi
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]] || { echo 'Tag inválida'; exit 1; }
           TEM_MANIFESTO=$(gh release view "$TAG" --json assets --jq '[.assets[].name] | index("sbom-SHA256SUMS") != null')
           if [ "$TEM_MANIFESTO" != "true" ]; then
             echo "::warning::Release legada sem manifesto atestado; SBOMs da revisão atual foram verificados."
@@ -71,10 +72,23 @@ jobs:
             test -f "sboms/$nome" || { echo "SBOM obrigatório ausente: $nome"; exit 1; }
           done
           (cd sboms && sha256sum --check sbom-SHA256SUMS)
+          git fetch --no-tags origin "refs/tags/$TAG"
+          RELEASE_SHA=$(git rev-parse 'FETCH_HEAD^{commit}')
           for arquivo in sboms/*.cdx.json; do
             gh attestation verify "$arquivo" --repo "$GITHUB_REPOSITORY" \
-              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-digest "$RELEASE_SHA" --source-ref "refs/tags/$TAG"
           done
+          # O VEX só vale quando os controles avaliados são idênticos aos testados nesta execução.
+          if git cat-file -e "$RELEASE_SHA:security/jjwt-source.openvex.json" 2>/dev/null; then
+            git diff --quiet "$RELEASE_SHA" HEAD -- backend/src/main/java backend/pom.xml \
+              backend/src/test/java/io/github/krsoliveira/rag/infrastructure/security/JwtTokenAdapterTest.java \
+              scripts/validar_escopo_vex_jwt.py security/jjwt-source.openvex.json || {
+                echo 'Controles JWT da release diferem dos controles testados. Revise o VEX.'; exit 1;
+              }
+            git show "$RELEASE_SHA:security/jjwt-source.openvex.json" > sboms/release.openvex.json
+          fi
+          echo "release_sha=$RELEASE_SHA" >> "$GITHUB_OUTPUT"
           python3 scripts/validar_sbom.py sboms/*.cdx.json
           echo "encontrou=true" >> "$GITHUB_OUTPUT"
       - name: Varredura Trivy nas SBOMs da ultima release
@@ -82,9 +96,24 @@ jobs:
         run: |
           falhou=0
           for arquivo in sboms/*.cdx.json; do
-            trivy sbom --severity HIGH,CRITICAL --exit-code 1 "$arquivo" || falhou=1
+            # Preserva o resultado bruto para auditoria, inclusive achados mitigados.
+            trivy sbom --format json --output "$arquivo.trivy.json" "$arquivo" || exit 1
+            vex=()
+            case "$arquivo" in
+              sboms/sbom-backend.cdx.json|sboms/sbom-imagem-backend.cdx.json)
+                if [ -f sboms/release.openvex.json ]; then vex=(--vex sboms/release.openvex.json); fi ;;
+            esac
+            trivy sbom "${vex[@]}" --severity HIGH,CRITICAL --exit-code 1 "$arquivo" || falhou=1
           done
           exit "$falhou"
+      - name: Preservar relatórios brutos da release
+        if: always() && steps.baixar-sbom.outputs.encontrou == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trivy-release-relatorios
+          path: sboms/*.trivy.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Registrar falha sem duplicar issue aberta
         if: failure()
         env:
