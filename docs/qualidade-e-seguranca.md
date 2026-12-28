@@ -34,7 +34,7 @@ Os workflows em `.github/workflows/` são a fonte da execução. As regras do ZA
 
 ## Avaliação de recuperação
 
-O job `avaliacao-rag` executa os testes Python das métricas. O Golden Set de integração do backend avalia recuperação com PostgreSQL/pgvector. As métricas de recuperação não medem sozinhas a qualidade da resposta. Consulte [tabelas e avaliação](rag-tabelas-e-avaliacao.md) para executar a avaliação de resultados exportados.
+O job `avaliacao-rag` executa os testes Python das métricas. O Golden Set de integração do backend avalia recuperação com PostgreSQL/pgvector. As métricas de recuperação não medem sozinhas a qualidade da resposta. Consulte [tabelas e avaliação](rag-tabelas-e-avaliacao.md) para executar a avaliação de resultados exportados. Os [cenários de segurança do RAG](validacao-qualidade.md#segurança-do-rag) cobrem isolamento, citações e recusa. Os relatórios são publicados no artefato `avaliacao-seguranca-rag` da CI.
 
 ## Triagem
 
