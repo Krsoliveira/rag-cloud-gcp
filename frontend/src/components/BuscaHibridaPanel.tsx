@@ -2,12 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../services/api';
 import type { ResultadoBuscaChunk } from '../types/api';
 import { Icon } from './Icon';
+import { CATEGORIAS, ROTULOS_CATEGORIA } from '../constants/categorias';
 
 interface BuscaHibridaPanelProps {
   token: string;
 }
-
-const CATEGORIAS = ['geral', 'estudos', 'arquitetura', 'nuvem', 'pessoal'];
 
 export function BuscaHibridaPanel({ token }: BuscaHibridaPanelProps) {
   const [pergunta, setPergunta] = useState('');
@@ -85,7 +84,7 @@ export function BuscaHibridaPanel({ token }: BuscaHibridaPanelProps) {
             <option value="">Todas</option>
             {CATEGORIAS.map((cat) => (
               <option key={cat} value={cat}>
-                {cat}
+                {ROTULOS_CATEGORIA[cat]}
               </option>
             ))}
           </select>
