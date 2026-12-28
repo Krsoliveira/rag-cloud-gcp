@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,8 @@ public class JwtTokenAdapter implements TokenJwtPort {
   private static final String CLAIM_EMAIL = "email";
   private static final String CLAIM_TIPO = "typ";
   private static final String TIPO_ACCESS = "access";
+  private static final Pattern JWS_COMPACTO =
+      Pattern.compile("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+");
 
   private final SecretKey secretKey;
   private final long accessTtlSegundos;
@@ -46,9 +49,19 @@ public class JwtTokenAdapter implements TokenJwtPort {
 
   @Override
   public Optional<ClaimsToken> validarAccessToken(String token, Instant agora) {
+    if (token == null || !JWS_COMPACTO.matcher(token).matches()) {
+      return Optional.empty();
+    }
     try {
       Claims claims =
           Jwts.parser()
+              .zip()
+              .clear()
+              .and()
+              .sig()
+              .clear()
+              .add(Jwts.SIG.HS256)
+              .and()
               .verifyWith(secretKey)
               .requireIssuer(ISSUER)
               .clock(() -> Date.from(agora))
