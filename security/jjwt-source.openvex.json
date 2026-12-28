@@ -1,0 +1,16 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/Krsoliveira/rag-cloud-gcp/security/jjwt-source-vex",
+  "author": "Krsoliveira/rag-cloud-gcp",
+  "timestamp": "2026-12-27T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {"name": "CVE-2026-142242"},
+      "products": [{"@id": "pkg:maven/io.jsonwebtoken/jjwt-impl@0.13.0"}],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Only for the tested source revision of this application. JwtTokenAdapter accepts compact signed HS256 tokens only and disables all compression. No JWE decryption key is configured. Do not apply to historical releases or other applications."
+    }
+  ]
+}
