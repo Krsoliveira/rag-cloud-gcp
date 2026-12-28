@@ -35,28 +35,31 @@ jobs:
             echo "Nenhuma release publicada ainda; pulando varredura da SBOM da release."
             exit 0
           fi
-          if gh release download "$TAG" --pattern 'sbom-*.cdx.json' --output latest-release-sbom.cdx.json; then
-            echo "encontrou=true" >> "$GITHUB_OUTPUT"
-            echo "SBOM da release $TAG baixada com sucesso."
-          else
-            echo "encontrou=false" >> "$GITHUB_OUTPUT"
-            echo "Release $TAG nao possui asset sbom-*.cdx.json."
-          fi
-      - name: Varredura Trivy na SBOM da ultima release
+          mkdir sboms
+          gh release download "$TAG" --pattern 'sbom-*.cdx.json' --dir sboms
+          python3 scripts/validar_sbom.py sboms/*.cdx.json
+          echo "encontrou=true" >> "$GITHUB_OUTPUT"
+      - name: Varredura Trivy nas SBOMs da ultima release
         if: steps.baixar-sbom.outputs.encontrou == 'true'
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
-        with:
-          scan-type: sbom
-          scan-ref: latest-release-sbom.cdx.json
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-      - name: Abrir issue em caso de vulnerabilidade
+        run: |
+          falhou=0
+          for arquivo in sboms/*.cdx.json; do
+            trivy sbom --severity HIGH,CRITICAL --exit-code 1 "$arquivo" || falhou=1
+          done
+          exit "$falhou"
+      - name: Registrar falha sem duplicar issue aberta
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue create \
-            --title "Seguranca agendada encontrou vulnerabilidades HIGH/CRITICAL" \
-            --label "tipo:bug,prio:P1,area:infra" \
-            --body "A varredura agendada falhou. Consulte o log em: ${RUN_URL}"
+          issue=$(gh issue list --state open --search '"Seguranca agendada encontrou vulnerabilidades HIGH/CRITICAL" in:title' --json number --jq '.[0].number // empty')
+          if [ -z "$issue" ]; then
+            issue=$(gh issue list --state open --search '"Falha na varredura agendada de segurança" in:title' --json number --jq '.[0].number // empty')
+          fi
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Nova falha na varredura. Consulte o diagnóstico em ${RUN_URL}"
+          else
+            gh issue create --title "Falha na varredura agendada de segurança" \
+              --body "Verifique vulnerabilidades e falhas de ferramenta ou formato em ${RUN_URL}"
+          fi

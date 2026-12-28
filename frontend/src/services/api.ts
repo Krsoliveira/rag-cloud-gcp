@@ -12,6 +12,62 @@ import type {
 } from '../types/api';
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+export const SESSION_KEY = 'rag-cloud-session';
+export const SESSION_UPDATED = 'rag-cloud-session-updated';
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+function readSession(): AuthResponse | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as AuthResponse) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function renewSession(expiredToken: string): Promise<string | null> {
+  const session = readSession();
+  if (!session?.refreshToken) return null;
+  if (session.accessToken !== expiredToken) return session.accessToken;
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/v1/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: session.refreshToken }),
+      });
+      if (!response.ok) {
+        if (
+          (response.status === 401 || response.status === 403) &&
+          readSession()?.accessToken === expiredToken
+        ) {
+          sessionStorage.removeItem(SESSION_KEY);
+          window.dispatchEvent(new CustomEvent(SESSION_UPDATED, { detail: null }));
+        }
+        return null;
+      }
+      const tokens = (await response.json()) as TokensResponse;
+      if (
+        !tokens.accessToken ||
+        !tokens.refreshToken ||
+        readSession()?.accessToken !== expiredToken
+      )
+        return null;
+      const updated = { ...session, ...tokens };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent(SESSION_UPDATED, { detail: updated }));
+      return tokens.accessToken;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -40,10 +96,17 @@ async function request<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(`${BASE_URL}${path}`, {
+  let response = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers,
   });
+  if (response.status === 401 && token) {
+    const renewed = await renewSession(token);
+    if (renewed) {
+      headers.set('Authorization', `Bearer ${renewed}`);
+      response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+    }
+  }
 
   if (response.status === 204) {
     return undefined as T;

@@ -87,6 +87,31 @@ class ChatRagServiceTest {
   }
 
   @Test
+  void deveDescartarTrechoInventadoMesmoComIdReal() {
+    UUID id = UuidV7.gerar();
+    var store =
+        new VectorStoreFake(
+            List.of(
+                new ResultadoBuscaChunk(
+                    id,
+                    UuidV7.gerar(),
+                    "geral",
+                    null,
+                    1,
+                    1,
+                    "Receita de 100 reais",
+                    0.9,
+                    0.5,
+                    0.03)));
+    var gerador =
+        new GeradorFake(List.of(new GeradorRespostaPort.CitacaoGerada(id, "Receita de 900 reais")));
+    var resposta =
+        criarService(store, gerador).responder(UuidV7.gerar(), null, "Receita?", null, 5);
+    assertThat(resposta.evidenciaSuficiente()).isFalse();
+    assertThat(resposta.citacoes()).isEmpty();
+  }
+
+  @Test
   void deveRejeitarAcessoAConversaDeOutroUsuario() {
     ChatRagService service =
         criarService(new VectorStoreFake(List.of()), new GeradorFake(List.of()));

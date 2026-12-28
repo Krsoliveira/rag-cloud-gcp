@@ -20,6 +20,7 @@ import io.github.krsoliveira.rag.domain.port.FilaIngestaoPort;
 import io.github.krsoliveira.rag.domain.port.OcrPort;
 import io.github.krsoliveira.rag.domain.port.VectorStorePort;
 import io.github.krsoliveira.rag.domain.service.ChunkerEstruturado;
+import io.github.krsoliveira.rag.domain.service.ContextualizadorTabela;
 import io.github.krsoliveira.rag.domain.service.ValidadorArquivoUpload;
 import io.github.krsoliveira.rag.domain.service.ValidadorArquivoUpload.ArquivoValidado;
 import java.time.Clock;
@@ -233,10 +234,11 @@ public class IngestaoDocumentoService {
   }
 
   private String montarTextoParaEmbedding(ChunkTexto chunk) {
+    String conteudo = ContextualizadorTabela.enriquecer(chunk.conteudo());
     if (chunk.secao() == null || chunk.secao().isBlank()) {
-      return chunk.conteudo();
+      return conteudo;
     }
-    return chunk.secao() + "\n" + chunk.conteudo();
+    return chunk.secao() + "\n" + conteudo;
   }
 
   private String normalizarCategoria(String categoria) {

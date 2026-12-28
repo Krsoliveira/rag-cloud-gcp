@@ -32,6 +32,13 @@ jobs:
             maven-${{ runner.os }}-
       - name: Build, Spotless, ArchUnit, Testcontainers e JaCoCo
         run: mvn -B -f backend/pom.xml clean verify
+      - name: Validar SBOM do backend
+        run: python3 scripts/validar_sbom.py backend/target/sbom.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-backend
+          path: backend/target/sbom.json
+          if-no-files-found: error
 
   frontend:
     runs-on: ubuntu-latest
@@ -53,6 +60,23 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
+      - name: Gerar e validar SBOM do frontend
+        run: |
+          npm sbom --sbom-format=cyclonedx --package-lock-only > ../sbom-frontend.cdx.json
+          python3 ../scripts/validar_sbom.py ../sbom-frontend.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-frontend
+          path: sbom-frontend.cdx.json
+          if-no-files-found: error
+
+  avaliacao-rag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cfb85af677262 # v4.4.0
+      - name: Testar métricas de recuperação
+        run: python3 -B -m unittest discover -s scripts -p 'test_avaliar_recuperacao.py'
 
   segredos:
     runs-on: ubuntu-latest
@@ -72,7 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: semgrep/semgrep
+      image: semgrep/semgrep:1.190.0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Executar varredura Semgrep
@@ -86,7 +110,14 @@ jobs:
           --config p/security-audit
           --config p/dockerfile
           --error
+          --sarif
+          --output semgrep.sarif
           --metrics=off
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && hashFiles('semgrep.sarif') != ''
+        with:
+          name: sast-semgrep-sarif
+          path: semgrep.sarif
 
   sast-codeql:
     if: github.event.repository.private == false
@@ -161,10 +192,19 @@ jobs:
             sleep $((tentativa * 15))
           done
           exit 1
+      - name: Build da imagem frontend
+        run: docker build -t rag-cloud-frontend:ci frontend
       - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
           scan-type: image
           image-ref: rag-cloud-backend:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          scan-type: image
+          image-ref: rag-cloud-frontend:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
@@ -177,11 +217,12 @@ jobs:
       - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: .
-          format: cyclonedx-json
+          format: cyclonedx-json@1.6
           output-file: sbom.cdx.json
           upload-artifact: false
+          upload-release-assets: false
       - name: Validar que a SBOM nao esta vazia
-        run: jq -e '.components | length > 0' sbom.cdx.json
+        run: python3 scripts/validar_sbom.py sbom.cdx.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sbom

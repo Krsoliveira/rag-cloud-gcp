@@ -230,6 +230,8 @@
                             <goal>makeAggregateBom</goal>
                         </goals>
                         <configuration>
+                            <schemaVersion>1.6</schemaVersion>
+                            <projectType>application</projectType>
                             <outputFormat>json</outputFormat>
                             <outputName>sbom</outputName>
                             <includeCompileScope>true</includeCompileScope>

@@ -34,6 +34,7 @@ public class SecurityConfig {
       UsuarioRepositoryPort usuarioRepository,
       SecurityProperties securityProperties,
       ProblemDetailSecurityHandlers securityHandlers,
+      WorkerOidcVerifier workerOidcVerifier,
       Clock clock)
       throws Exception {
     AuthRateLimitFilter rateLimitFilter =
@@ -69,10 +70,13 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                 .permitAll()
+                .requestMatchers("/api/v1/internal/**")
+                .hasRole("WORKER")
                 .anyRequest()
                 .authenticated())
         .addFilterAfter(rateLimitFilter, CorsFilter.class)
         .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+        .addFilterBefore(new WorkerOidcFilter(workerOidcVerifier), JwtAuthenticationFilter.class)
         .build();
   }
 

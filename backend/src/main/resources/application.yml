@@ -79,10 +79,13 @@ app:
     storage-bucket: ${GCP_STORAGE_BUCKET:}
     document-ai-location: ${GCP_DOCUMENT_AI_LOCATION:us}
     document-ai-processor-id: ${GCP_DOCUMENT_AI_PROCESSOR_ID:}
+    document-ai-layout-processor-id: ${GCP_DOCUMENT_AI_LAYOUT_PROCESSOR_ID:}
     tasks-queue: ${GCP_TASKS_QUEUE:}
     tasks-location: ${GCP_TASKS_LOCATION:}
     tasks-worker-url: ${GCP_TASKS_WORKER_URL:}
+    tasks-oidc-audience: ${GCP_TASKS_OIDC_AUDIENCE:}
     tasks-service-account-email: ${GCP_TASKS_SERVICE_ACCOUNT_EMAIL:}
     embedding-model: ${GCP_VERTEX_EMBEDDING_MODEL:gemini-embedding-001}
     gemini-model: ${GCP_VERTEX_GEMINI_MODEL:gemini-2.5-flash}
+    gemini-location: ${GCP_VERTEX_GEMINI_LOCATION:${GCP_LOCATION:southamerica-east1}}
     http-timeout-seconds: 30

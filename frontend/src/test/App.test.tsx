@@ -17,6 +17,44 @@ describe('RAG Cloud GCP Frontend', () => {
     vi.restoreAllMocks();
   });
 
+  it('renova a sessão expirada antes de repetir a consulta', async () => {
+    sessionStorage.setItem(
+      'rag-cloud-session',
+      JSON.stringify({
+        usuario: { id: 'u1', nome: 'Ana Demo', email: 'demo@exemplo.test' },
+        accessToken: 'expired',
+        refreshToken: 'refresh-old',
+        expiresInSeconds: 0,
+      }),
+    );
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) {
+        return jsonResponse({
+          accessToken: 'fresh',
+          refreshToken: 'refresh-new',
+          expiresInSeconds: 900,
+        });
+      }
+      if (new Headers(init?.headers).get('Authorization') === 'Bearer expired') {
+        return jsonResponse({ detail: 'Sessão expirada' }, 401);
+      }
+      return jsonResponse({ itens: [], pagina: 0, tamanho: 20, total: 0 });
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(sessionStorage.getItem('rag-cloud-session')).toContain('fresh'));
+    await user.click(screen.getByRole('tab', { name: 'Documentos' }));
+    expect(
+      await screen.findByText(
+        'Nenhum documento enviado ainda. Selecione um arquivo acima para começar.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('/auth/refresh')),
+    ).toHaveLength(1);
+  });
+
   it('mantem dados preenchidos no erro 429 e permite login + alternar tema', async () => {
     const user = userEvent.setup();
     const fetchMock = vi
@@ -51,7 +89,9 @@ describe('RAG Cloud GCP Frontend', () => {
     expect(senhaInput).toHaveValue('SenhaForte123');
 
     await user.click(screen.getByRole('button', { name: 'Entrar na plataforma' }));
-    expect(await screen.findByText('Assistente RAG com citações verificadas')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Assistente de conhecimento' }),
+    ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalled();
   });
 
@@ -167,12 +207,12 @@ describe('RAG Cloud GCP Frontend', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('tab', { name: 'Documentos e chunks' }));
+    await user.click(screen.getByRole('tab', { name: 'Documentos' }));
     expect(await screen.findByText('guia-cloud-run.pdf')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Ver chunks' }));
+    await user.click(screen.getByRole('button', { name: 'Ver trechos' }));
     expect(await screen.findByText('Autenticação GCP')).toBeInTheDocument();
-    expect(screen.getByText('142 tokens')).toBeInTheDocument();
+    expect(screen.getByText('142 unidades de texto')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Filtrar categoria:'), 'pessoal');
     expect(await screen.findByRole('button', { name: 'Limpar filtro' })).toBeInTheDocument();
@@ -229,8 +269,8 @@ describe('RAG Cloud GCP Frontend', () => {
     await user.type(screen.getByLabelText('Consulta'), 'HNSW cosseno');
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
 
-    expect(await screen.findByText('RRF 0.0328')).toBeInTheDocument();
+    expect(await screen.findByText('Pontuação combinada (RRF) 0.0328')).toBeInTheDocument();
     expect(screen.getByText('Vetorial 0.912')).toBeInTheDocument();
-    expect(screen.getByText('Lexical 0.451')).toBeInTheDocument();
+    expect(screen.getByText('Textual 0.451')).toBeInTheDocument();
   });
 });

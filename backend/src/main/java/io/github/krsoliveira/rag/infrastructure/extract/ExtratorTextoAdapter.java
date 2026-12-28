@@ -51,7 +51,7 @@ public class ExtratorTextoAdapter implements ExtratorTextoPort {
         return List.of();
       }
 
-      if (precisaOcr(document, totalPaginas)) {
+      if (ocrPort.usarLayoutPdf() || precisaOcr(document, totalPaginas)) {
         List<PaginaExtraida> paginasOcr = ocrPort.extrairTextoPdf(conteudo);
         List<BlocoExtraido> blocosOcr = new ArrayList<>();
         for (PaginaExtraida p : paginasOcr) {
@@ -220,7 +220,7 @@ public class ExtratorTextoAdapter implements ExtratorTextoPort {
       }
       md.append('|');
       for (int c = 0; c < celulas.getLength(); c++) {
-        String txt = extrairTextoNo(celulas.item(c)).replace('\n', ' ').trim();
+        String txt = extrairTextoNo(celulas.item(c)).replace('\n', ' ').trim().replace("|", "\\|");
         md.append(' ').append(txt).append(" |");
       }
       md.append('\n');

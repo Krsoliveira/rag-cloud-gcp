@@ -19,4 +19,5 @@ public record GcpProperties(
     String tasksServiceAccountEmail,
     String embeddingModel,
     String geminiModel,
+    String geminiLocation,
     @Min(5) int httpTimeoutSeconds) {}

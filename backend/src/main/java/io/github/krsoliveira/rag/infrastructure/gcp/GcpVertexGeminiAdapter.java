@@ -35,6 +35,11 @@ public class GcpVertexGeminiAdapter implements GeradorRespostaPort {
       Responda EXCLUSIVAMENTE em JSON no formato:
       {"resposta":"texto em português","evidenciaSuficiente":true,"citacoes":[{"chunkId":"uuid","trecho":"trecho curto"}]}
       Use somente chunkId existentes em <documentos_referencia>.
+      Em trecho, copie um fragmento literal do conteúdo citado, sem aspas adicionais.
+      Ao apresentar dados tabulares, preserve cabeçalhos, unidades e valores da fonte.
+      Se uma tabela ajudar, use Markdown com barras verticais e linha separadora.
+      Cite o trecho que contém os valores usados. Se a estrutura estiver ambígua,
+      informe a limitação. Não apresente cálculos numéricos incertos como fatos.
       Se não houver evidência suficiente, retorne evidenciaSuficiente=false e citacoes=[].
       """;
 
@@ -59,14 +64,14 @@ public class GcpVertexGeminiAdapter implements GeradorRespostaPort {
   @Override
   public RespostaFundamentada gerarResposta(String pergunta, List<ResultadoBuscaChunk> contexto) {
     String projectId = credentialsProvider.exigirProjectId();
-    String location = properties.location();
+    String location = properties.geminiLocation();
     String model = properties.geminiModel();
 
     URI endpoint =
         URI.create(
             "https://"
-                + location
-                + "-aiplatform.googleapis.com/v1/projects/"
+                + ("global".equals(location) ? "" : location + "-")
+                + "aiplatform.googleapis.com/v1/projects/"
                 + projectId
                 + "/locations/"
                 + location
