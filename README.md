@@ -1,94 +1,29 @@
-# rag-cloud-gcp
+<div align="center">
 
+# RAG Cloud GCP
+
+**Busca híbrida e conversas com fontes sobre seus documentos.**
+
+<img src="docs/assets/hero-rag-cloud-v1.png" alt="Ilustração de documentos conectados a um índice vetorial e a uma resposta" width="100%" />
+
+[![CI](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![DAST](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml/badge.svg?branch=develop)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml?query=branch%3Adevelop)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17-pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google_Cloud-Vertex_AI-4285F4?style=flat-square&logo=googlecloud&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organização, busca híbrida e conversa fundamentada sobre documentos pessoais (PDF, DOCX, TXT e Markdown). Construída com **arquitetura hexagonal** em Java 21 (Spring Boot), frontend React + TypeScript, **PostgreSQL 17 + pgvector** e integrações **Google Cloud** (Cloud Storage, Document AI, Cloud Tasks e Vertex AI).
+[Visão geral](#visão-geral) · [Execução local](#execução-local-e-testes) · [Arquitetura](#arquitetura) · [Demonstração](#demonstração-visual) · [Qualidade](#qualidade-ci-e-segurança)
 
-> **Estado atual:** a plataforma inclui ingestão, busca híbrida, conversa fundamentada e interface web. A configuração de recursos GCP e as proteções de branch dependem do ambiente. Consulte as decisões de processo no [ADR-0002](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md).
+</div>
 
----
+## Visão geral
 
-## Principais capacidades
+Plataforma **RAG (Retrieval-Augmented Generation)** multiusuário para organizar, buscar e conversar com documentos PDF, DOCX, TXT e Markdown. O backend Java 21 com Spring Boot segue arquitetura hexagonal. A interface usa React e TypeScript, com PostgreSQL 17 + pgvector e integrações Google Cloud.
 
-- **Isolamento multiusuário:** autenticação JWT com hash seguro de senha e autorização por objeto (`usuario_id`) aplicada em toda consulta SQL, vetorial e de armazenamento.
-- **Ingestão assíncrona idempotente:** validação de tipo por extensão, MIME e *magic bytes*, deduplicação por hash SHA-256, fila via Cloud Tasks e OCR condicional no Document AI.
-- **Chunking estruturado:** segmentação que respeita fronteiras semânticas (seções, parágrafos, listas e tabelas) com metadados de página, seção e contagem de tokens.
-- **Busca híbrida com `pgvector`:** combinação de similaridade vetorial (índice HNSW, métrica cosseno) com busca textual (`tsvector` em português) via *Reciprocal Rank Fusion* (RRF).
-- **Embeddings versionados:** uso assimétrico de `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` com dimensão e versão do modelo persistidas por chunk para reindexação segura.
-- **Respostas fundamentadas:** Vertex AI (Google Gemini) devolvendo JSON estruturado com citações explícitas aos trechos recuperados e *policy gate* quando não há evidência suficiente.
-- **Consultas a tabelas:** Markdown e DOCX preservam cabeçalhos. PDFs podem usar o Layout Parser do Document AI. O chat exibe tabelas e calcula operações explícitas entre duas linhas. Consulte [limites, configuração e avaliação](docs/rag-tabelas-e-avaliacao.md).
-- **Execução desacoplada:** adaptadores locais/determinísticos (`APP_CLOUD_PROVIDER=local`) permitem rodar e testar tudo sem credenciais GCP reais.
-
----
-
-## Arquitetura
-
-```text
-┌─────────────────────────────────────────────────────────────────┐
-│                   Frontend (React + TypeScript)                 │
-│   Login · Upload/Documentos · Inspetor de Chunks · Chat/Fontes  │
-└────────────────────────────────┬────────────────────────────────┘
-                                 │ HTTPS REST /api/v1 (JSON + JWT)
-┌────────────────────────────────▼────────────────────────────────┐
-│                Backend — Java 21 + Spring Boot                  │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  infrastructure (web, security, persistence, gcp, local)  │  │
-│  │    └─ application (casos de uso de ingestão e consulta)   │  │
-│  │         └─ domain (entidades, regras e portas puras)      │  │
-│  └───────────────────────────────────────────────────────────┘  │
-└───┬────────────────┬──────────────────┬────────────────┬────────┘
-    │                │                  │                │
-┌───▼──────────┐ ┌───▼──────────┐ ┌─────▼────────┐ ┌─────▼────────┐
-│ PostgreSQL17 │ │ Cloud Storage│ │ Cloud Tasks  │ │  Vertex AI   │
-│  + pgvector  │ │   (blobs)    │ │ (fila async) │ │ Embeddings & │
-│ HNSW+tsvector│ └──────────────┘ └─────┬────────┘ │ Google Gemini│
-└──────────────┘                        │          └──────────────┘
-                                  ┌─────▼────────┐
-                                  │ Document AI  │
-                                  │ (lotes <=15 p)│
-                                  └──────────────┘
-```
-
-Detalhes das portas, fluxos de ingestão/consulta e estratégia de ambientes estão em [`docs/architecture.md`](docs/architecture.md) e no [`ADR-0001`](docs/adr/0001-arquitetura-rag-hexagonal-pgvector-gcp.md).
-
-Consulte também o [runbook operacional](docs/runbook.md), o [guia de qualidade e segurança](docs/qualidade-e-seguranca.md) e o [guia de tabelas e avaliação](docs/rag-tabelas-e-avaliacao.md).
-As rotas e os exemplos de uso estão no [guia da API](docs/api.md).
-
----
-
-## Arquitetura em nuvem e cuidados com credenciais
-
-- **Sem chaves estáticas em nuvem:** em Cloud Run (staging e produção), a autenticação com APIs Google Cloud usa *Application Default Credentials* (ADC) / *Workload Identity Federation*. O uso de arquivo JSON de Service Account (`GCP_CREDENTIALS_PATH`) é restrito ao desenvolvimento local e bloqueado pelo `.gitignore`.
-- **Menor privilégio IAM:** cada integração (Storage, Document AI, Cloud Tasks e Vertex AI) requer apenas as permissões mínimas no recurso correspondente, sem papéis amplos de projeto.
-- **Segredos validados no startup:** configurações obrigatórias falham rápido na inicialização (*fail fast*), sem valores padrão inseguros ou IDs de projeto embutidos no código.
-- **Sem exposição de tokens ao navegador:** o cliente web autentica-se exclusivamente com a API do backend; tokens OAuth2 da Google Cloud nunca são enviados ao frontend.
-- **Defesa contra *Indirect Prompt Injection* e XSS:** trechos recuperados de documentos são tratados como dado não confiável; o modelo responde em JSON validado por esquema e o frontend renderiza via componentes React sem `dangerouslySetInnerHTML`.
-- **Privacidade:** logs estruturados com *correlation ID* não registram conteúdo de documentos, perguntas pessoais, senhas ou tokens.
-
----
-
-## Demonstração visual
-
-Capturas reais da interface React + TypeScript executando com documentos 100% fictícios:
-
-### Chat fundamentado com citações verificadas (tema claro)
-![Chat fundamentado com citações verificadas](docs/assets/demo-chat-citacoes-v1.png)
-
-### Upload, documentos indexados e inspetor de chunks (tema claro)
-![Documentos indexados e inspetor de chunks](docs/assets/demo-documentos-chunks-v1.png)
-
-### Busca híbrida — HNSW + tsvector PT-BR + RRF (tema escuro)
-![Busca híbrida com scores RRF, vetorial e lexical](docs/assets/demo-busca-hibrida-v1.png)
-
-### Responsividade mobile 390×844 (tema escuro)
-![Layout responsivo mobile no tema escuro](docs/assets/demo-mobile-dark-v1.png)
-
----
+O perfil local usa adaptadores determinísticos e permite experimentar o fluxo sem credenciais GCP. Recursos em nuvem e proteções de branch dependem da configuração do ambiente.
 
 ## Pré-requisitos
 
@@ -100,19 +35,7 @@ Capturas reais da interface React + TypeScript executando com documentos 100% fi
 
 ---
 
-## Qualidade, CI e segurança
-
-O pipeline em `.github/workflows/` e a metodologia de issues/labels estão documentados no [`ADR-0002`](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md):
-
-- **Qualidade e testes:** Spotless (Google Java Format), ArchUnit, JUnit 5 + Testcontainers (`pgvector/pgvector:pg17`) e catraca **JaCoCo** (`LINE >= 70%` em `domain.model` e `application.service`).
-- **Segredos e SAST:** Gitleaks (`.gitleaks.toml`), Semgrep com relatório SARIF e CodeQL em repositório público.
-- **Contêiner, dependências e SBOM:** Hadolint, Trivy (`fs`, `config` e `image`), Dependabot e SBOMs CycloneDX das aplicações e imagens. A release anexa os arquivos e o fluxo semanal verifica as SBOMs publicadas.
-- **DAST:** OWASP ZAP Baseline e API Scan via OpenAPI em ambiente efêmero (`.github/workflows/dast.yml`, `.zap/rules.tsv`), com testes autenticados de isolamento.
-- **Avaliação de recuperação:** Golden Set no backend e testes Python das métricas no job `avaliacao-rag`.
-
-Consulte [qualidade e segurança](docs/qualidade-e-seguranca.md) para escopo, limitações e triagem.
-- **Higiene do PR:** Conventional Commits, tamanho alvo de até ~400 linhas (bloqueio acima de 800 sem exceção) e bloqueio de edição/exclusão de migrações Flyway existentes.
-- **Issues e labels:** scripts idempotentes em [`scripts/setup-github-labels.ps1`](scripts/setup-github-labels.ps1) e [`scripts/setup-github-labels.sh`](scripts/setup-github-labels.sh).
+---
 
 ## Execução local e testes
 
@@ -159,7 +82,88 @@ A lista completa e documentada de variáveis está em [`.env.example`](.env.exam
 
 ---
 
-## Estrutura planejada do repositório
+---
+
+## Principais capacidades
+
+- **Isolamento multiusuário:** autenticação JWT com hash seguro de senha e autorização por objeto (`usuario_id`) aplicada em toda consulta SQL, vetorial e de armazenamento.
+- **Ingestão assíncrona idempotente:** validação de tipo por extensão, MIME e *magic bytes*, deduplicação por hash SHA-256, fila via Cloud Tasks e OCR condicional no Document AI.
+- **Chunking estruturado:** segmentação que respeita fronteiras semânticas (seções, parágrafos, listas e tabelas) com metadados de página, seção e contagem de tokens.
+- **Busca híbrida com `pgvector`:** combinação de similaridade vetorial (índice HNSW, métrica cosseno) com busca textual (`tsvector` em português) via *Reciprocal Rank Fusion* (RRF).
+- **Embeddings versionados:** uso assimétrico de `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` com dimensão e versão do modelo persistidas por chunk para reindexação segura.
+- **Respostas fundamentadas:** Vertex AI (Google Gemini) devolvendo JSON estruturado com citações explícitas aos trechos recuperados e *policy gate* quando não há evidência suficiente.
+- **Consultas a tabelas:** Markdown e DOCX preservam cabeçalhos. PDFs podem usar o Layout Parser do Document AI. O chat exibe tabelas e calcula operações explícitas entre duas linhas. Consulte [limites, configuração e avaliação](docs/rag-tabelas-e-avaliacao.md).
+- **Execução desacoplada:** adaptadores locais/determinísticos (`APP_CLOUD_PROVIDER=local`) permitem rodar e testar tudo sem credenciais GCP reais.
+
+---
+
+---
+
+## Arquitetura
+
+![Fluxos de ingestão e consulta](docs/assets/fluxos-rag-v1.svg)
+
+O frontend acessa a API REST autenticada do backend. A camada de domínio define as portas, enquanto os adaptadores conectam persistência, armazenamento, fila e serviços de IA. No GCP, Document AI apoia a extração de layout e OCR quando necessário, e Vertex AI fornece embeddings e geração.
+
+Consulte a [arquitetura detalhada](docs/architecture.md), o [ADR-0001](docs/adr/0001-arquitetura-rag-hexagonal-pgvector-gcp.md) e o [guia da API](docs/api.md).
+
+## Demonstração visual
+
+Capturas reais da interface com documentos fictícios.
+
+### Chat com fontes
+
+![Chat fundamentado com citações verificadas](docs/assets/demo-chat-citacoes-v1.png)
+
+<details>
+<summary>Ver documentos, busca híbrida e versão mobile</summary>
+
+### Documentos e inspetor de chunks
+
+![Documentos indexados e inspetor de chunks](docs/assets/demo-documentos-chunks-v1.png)
+
+### Busca híbrida
+
+![Busca híbrida com scores RRF, vetorial e lexical](docs/assets/demo-busca-hibrida-v1.png)
+
+### Versão mobile
+
+<img src="docs/assets/demo-mobile-dark-v1.png" alt="Interface mobile em tema escuro" width="320" />
+
+</details>
+
+---
+
+## Arquitetura em nuvem e cuidados com credenciais
+
+- **Sem chaves estáticas em nuvem:** em Cloud Run (staging e produção), a autenticação com APIs Google Cloud usa *Application Default Credentials* (ADC) / *Workload Identity Federation*. O uso de arquivo JSON de Service Account (`GCP_CREDENTIALS_PATH`) é restrito ao desenvolvimento local e bloqueado pelo `.gitignore`.
+- **Menor privilégio IAM:** cada integração (Storage, Document AI, Cloud Tasks e Vertex AI) requer apenas as permissões mínimas no recurso correspondente, sem papéis amplos de projeto.
+- **Segredos validados no startup:** configurações obrigatórias falham rápido na inicialização (*fail fast*), sem valores padrão inseguros ou IDs de projeto embutidos no código.
+- **Sem exposição de tokens ao navegador:** o cliente web autentica-se exclusivamente com a API do backend; tokens OAuth2 da Google Cloud nunca são enviados ao frontend.
+- **Defesa contra *Indirect Prompt Injection* e XSS:** trechos recuperados de documentos são tratados como dado não confiável; o modelo responde em JSON validado por esquema e o frontend renderiza via componentes React sem `dangerouslySetInnerHTML`.
+- **Privacidade:** logs estruturados com *correlation ID* não registram conteúdo de documentos, perguntas pessoais, senhas ou tokens.
+
+---
+
+---
+
+## Qualidade, CI e segurança
+
+O pipeline em `.github/workflows/` e a metodologia de issues/labels estão documentados no [`ADR-0002`](docs/adr/0002-fluxo-github-issues-e-ci-seguranca.md):
+
+- **Qualidade e testes:** Spotless (Google Java Format), ArchUnit, JUnit 5 + Testcontainers (`pgvector/pgvector:pg17`) e catraca **JaCoCo** (`LINE >= 70%` em `domain.model` e `application.service`).
+- **Segredos e SAST:** Gitleaks (`.gitleaks.toml`), Semgrep com relatório SARIF e CodeQL em repositório público.
+- **Contêiner, dependências e SBOM:** Hadolint, Trivy (`fs`, `config` e `image`), Dependabot e SBOMs CycloneDX das aplicações e imagens. A release anexa os arquivos e o fluxo semanal verifica as SBOMs publicadas.
+- **DAST:** OWASP ZAP Baseline e API Scan via OpenAPI em ambiente efêmero (`.github/workflows/dast.yml`, `.zap/rules.tsv`), com testes autenticados de isolamento.
+- **Avaliação de recuperação:** Golden Set no backend e testes Python das métricas no job `avaliacao-rag`.
+
+Consulte [qualidade e segurança](docs/qualidade-e-seguranca.md) para escopo, limitações e triagem.
+- **Higiene do PR:** Conventional Commits, tamanho alvo de até ~400 linhas (bloqueio acima de 800 sem exceção) e bloqueio de edição/exclusão de migrações Flyway existentes.
+- **Issues e labels:** scripts idempotentes em [`scripts/setup-github-labels.ps1`](scripts/setup-github-labels.ps1) e [`scripts/setup-github-labels.sh`](scripts/setup-github-labels.sh).
+
+---
+
+## Estrutura do repositório
 
 ```text
 rag-cloud-gcp/
@@ -179,6 +183,8 @@ rag-cloud-gcp/
 
 ---
 
+---
+
 ## Roadmap
 
 - [x] **Fase 1:** Fundação do repositório, documentação de arquitetura, ADR-0001, templates GitHub e licença MIT
@@ -190,13 +196,19 @@ rag-cloud-gcp/
 
 ---
 
+---
+
 ## Contribuição
 
 Consulte [`CONTRIBUTING.md`](CONTRIBUTING.md) para o fluxo de branches, padrão de commits, tamanho de PRs e definição de pronto.
 
+---
+
 ## Licença
 
 Distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE) para mais detalhes.
+
+---
 
 ## Autor
 
