@@ -81,7 +81,7 @@ jobs:
         with:
           target: http://127.0.0.1:8080/v3/api-docs
           rules_file_name: .zap/rules.tsv
-          cmd_options: '-a -I'
+          cmd_options: '-a -I -P 18090 -T 3'
           artifact_name: zap-baseline
           allow_issue_writing: false
           fail_action: true
@@ -95,7 +95,7 @@ jobs:
           target: http://127.0.0.1:8080/v3/api-docs
           format: openapi
           rules_file_name: .zap/rules.tsv
-          cmd_options: '-a -I'
+          cmd_options: '-a -I -P 18091 -T 3'
           artifact_name: zap-api
           allow_issue_writing: false
           fail_action: true
