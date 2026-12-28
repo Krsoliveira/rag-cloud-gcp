@@ -3,9 +3,8 @@ import argparse
 import json
 import time
 import uuid
-from urllib.error import HTTPError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from http.client import HTTPConnection
 
 
 def requisitar(base, caminho, metodo="GET", dados=None, token=None, headers=None):
@@ -15,12 +14,17 @@ def requisitar(base, caminho, metodo="GET", dados=None, token=None, headers=None
         cabecalhos["Content-Type"] = "application/json"
     if token:
         cabecalhos["Authorization"] = "Bearer " + token
-    req = Request(base + caminho, data=dados, headers=cabecalhos, method=metodo)
+    origem = urlparse(base)
+    if (origem.scheme != "http" or origem.hostname != "127.0.0.1"
+            or not origem.port or origem.username or origem.password):
+        raise ValueError("A API de teste deve estar em 127.0.0.1 com porta explícita.")
+    conexao = HTTPConnection("127.0.0.1", origem.port, timeout=20)
     try:
-        with urlopen(req, timeout=20) as resposta:
-            return resposta.status, resposta.headers, resposta.read()
-    except HTTPError as erro:
-        return erro.code, erro.headers, erro.read()
+        conexao.request(metodo, caminho, body=dados, headers=cabecalhos)
+        resposta = conexao.getresponse()
+        return resposta.status, resposta.headers, resposta.read()
+    finally:
+        conexao.close()
 
 
 def exigir(condicao, mensagem):

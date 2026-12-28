@@ -74,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cfb85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Testar métricas de recuperação
         run: python3 -B -m unittest discover -s scripts -p 'test_avaliar_recuperacao.py'
 
@@ -113,6 +113,18 @@ jobs:
           --sarif
           --output semgrep.sarif
           --metrics=off
+      - name: Listar identificadores dos alertas SAST
+        if: always() && hashFiles('semgrep.sarif') != ''
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          with open('semgrep.sarif', encoding='utf-8') as arquivo:
+              dados = json.load(arquivo)
+          for execucao in dados.get('runs', []):
+              for alerta in execucao.get('results', []):
+                  local = alerta.get('locations', [{}])[0].get('physicalLocation', {})
+                  print(alerta.get('ruleId'), local.get('artifactLocation', {}).get('uri'), local.get('region', {}).get('startLine'))
+          PYTHON
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && hashFiles('semgrep.sarif') != ''
         with:
