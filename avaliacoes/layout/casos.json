@@ -16,7 +16,10 @@
           "150000"
         ]
       ]
-    ]
+    ],
+    "consulta": "Crescimento percentual de 2024 para 2025 na coluna Receita?",
+    "resposta": "50 %",
+    "pagina": 1
   },
   {
     "id": "estoque",
@@ -43,7 +46,10 @@
           "Norte"
         ]
       ]
-    ]
+    ],
+    "consulta": "Soma entre A e B na coluna Unidades?",
+    "resposta": "35",
+    "pagina": 1
   },
   {
     "id": "periodos",
@@ -54,12 +60,12 @@
           "Total"
         ],
         [
-          "Jan",
-          "30"
+          "Janeiro",
+          "300"
         ],
         [
-          "Fev",
-          "40"
+          "Fevereiro",
+          "400"
         ]
       ],
       [
@@ -68,14 +74,70 @@
           "Total"
         ],
         [
-          "Mar",
-          "50"
+          "Marco",
+          "500"
         ],
         [
-          "Abr",
-          "60"
+          "Abril",
+          "600"
         ]
       ]
-    ]
+    ],
+    "consulta": "Soma entre Marco e Abril na coluna Total?",
+    "resposta": "1.100",
+    "pagina": 2
+  },
+  {
+    "id": "saldos",
+    "paginas": [
+      [
+        [
+          "Unidade",
+          "Saldo",
+          "Moeda"
+        ],
+        [
+          "Centro Norte",
+          "-12,50",
+          "BRL"
+        ],
+        [
+          "Centro Sul",
+          "4,25",
+          "BRL"
+        ]
+      ]
+    ],
+    "consulta": "Soma entre Centro Norte e Centro Sul na coluna Saldo?",
+    "resposta": "-8,25",
+    "pagina": 1
+  },
+  {
+    "id": "capacidade",
+    "paginas": [
+      [
+        [
+          "Turno",
+          "Vagas",
+          "Unidade",
+          "Situacao"
+        ],
+        [
+          "Manha",
+          "24",
+          "Laboratorio",
+          "Ativo"
+        ],
+        [
+          "Tarde",
+          "36",
+          "Laboratorio",
+          "Ativo"
+        ]
+      ]
+    ],
+    "consulta": "Soma entre Manha e Tarde na coluna Vagas?",
+    "resposta": "60",
+    "pagina": 1
   }
 ]

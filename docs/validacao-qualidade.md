@@ -30,14 +30,7 @@ Para avaliar outras execuções, consulte [tabelas e avaliação](rag-tabelas-e-
 
 ## Layout Parser
 
-Gere PDFs pesquisáveis com `python scripts/benchmark_layout.py gerar DIRETORIO`.
-Os casos e as linhas esperadas estão em `avaliacoes/layout/casos.json`.
-Para cada extrator, registre uma linha JSONL por caso com `extrator`, `caso`, `linhas`,
-`latencia_ms` e, quando disponível, `custo_estimado` na mesma moeda.
-Execute `python scripts/benchmark_layout.py comparar RESULTADOS.jsonl`.
-O relatório compara precisão e recall de linhas, latência e custo informado.
-O teste com Layout Parser requer processador configurado, documentos sintéticos e autorização de uso faturável.
-Sem resultados de ambos os extratores não há conclusão de ganho.
+O [benchmark de tabelas em PDF](../avaliacoes/layout/README.md) compara o caminho local com PDFBox ao adaptador Document AI Layout Parser no mesmo conjunto sintético. Ele separa estrutura da tabela, recuperação da página e acerto da resposta numérica, e registra latência e custo estimado de API.
 
 ## Segurança do RAG
 
