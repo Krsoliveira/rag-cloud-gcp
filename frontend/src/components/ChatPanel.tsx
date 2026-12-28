@@ -3,12 +3,11 @@ import { ApiError, api } from '../services/api';
 import type { CitacaoPersistida, Conversa, MensagemConversa } from '../types/api';
 import { Icon, KnowledgeIllustration, type IconName } from './Icon';
 import { TextoComTabelas } from './TextoComTabelas';
+import { CATEGORIAS, ROTULOS_CATEGORIA } from '../constants/categorias';
 
 interface ChatPanelProps {
   token: string;
 }
-
-const CATEGORIAS = ['geral', 'estudos', 'arquitetura', 'nuvem', 'pessoal'];
 
 const SUGESTOES = [
   {
@@ -299,7 +298,7 @@ export function ChatPanel({ token }: ChatPanelProps) {
                 <option value="">Todas</option>
                 {CATEGORIAS.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {ROTULOS_CATEGORIA[cat]}
                   </option>
                 ))}
               </select>

@@ -35,8 +35,6 @@ O perfil local usa adaptadores determinísticos e permite experimentar o fluxo s
 
 ---
 
----
-
 ## Execução local e testes
 
 1. Copie o template de ambiente na raiz do projeto:
@@ -82,8 +80,6 @@ A lista completa e documentada de variáveis está em [`.env.example`](.env.exam
 
 ---
 
----
-
 ## Principais capacidades
 
 - **Isolamento multiusuário:** autenticação JWT com hash seguro de senha e autorização por objeto (`usuario_id`) aplicada em toda consulta SQL, vetorial e de armazenamento.
@@ -106,6 +102,8 @@ A lista completa e documentada de variáveis está em [`.env.example`](.env.exam
 O frontend acessa a API REST autenticada do backend. A camada de domínio define as portas, enquanto os adaptadores conectam persistência, armazenamento, fila e serviços de IA. No GCP, Document AI apoia a extração de layout e OCR quando necessário, e Vertex AI fornece embeddings e geração.
 
 Consulte a [arquitetura detalhada](docs/architecture.md), o [ADR-0001](docs/adr/0001-arquitetura-rag-hexagonal-pgvector-gcp.md) e o [guia da API](docs/api.md).
+
+Para decisões e operação, consulte o [índice de ADRs](docs/adr/README.md), o [runbook](docs/runbook.md) e a [validação de qualidade](docs/validacao-qualidade.md).
 
 ## Demonstração visual
 

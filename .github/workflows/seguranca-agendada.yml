@@ -81,7 +81,10 @@ jobs:
           done
           # O VEX só vale quando os controles avaliados são idênticos aos testados nesta execução.
           if git cat-file -e "$RELEASE_SHA:security/jjwt-source.openvex.json" 2>/dev/null; then
-            git diff --quiet "$RELEASE_SHA" HEAD -- backend/src/main/java backend/pom.xml \
+            adapter=backend/src/main/java/io/github/krsoliveira/rag/infrastructure/security/JwtTokenAdapter.java
+            usos=$(git grep -l -e 'io.jsonwebtoken' -e 'Jwts\.' "$RELEASE_SHA" -- backend/src/main/java || true)
+            [ "$usos" = "$RELEASE_SHA:$adapter" ] || { echo 'Escopo JJWT da release mudou. Revise o VEX.'; exit 1; }
+            git diff --quiet "$RELEASE_SHA" HEAD -- "$adapter" backend/pom.xml \
               backend/src/test/java/io/github/krsoliveira/rag/infrastructure/security/JwtTokenAdapterTest.java \
               scripts/validar_escopo_vex_jwt.py security/jjwt-source.openvex.json || {
                 echo 'Controles JWT da release diferem dos controles testados. Revise o VEX.'; exit 1;
