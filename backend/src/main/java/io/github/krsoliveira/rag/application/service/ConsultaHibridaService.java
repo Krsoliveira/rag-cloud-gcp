@@ -6,6 +6,7 @@ import io.github.krsoliveira.rag.domain.model.ResultadoBuscaChunk;
 import io.github.krsoliveira.rag.domain.port.EmbeddingPort;
 import io.github.krsoliveira.rag.domain.port.EmbeddingPort.TipoTarefaEmbedding;
 import io.github.krsoliveira.rag.domain.port.VectorStorePort;
+import io.github.krsoliveira.rag.domain.service.TextoEntrada;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,6 +40,9 @@ public class ConsultaHibridaService {
     if (pergunta == null || pergunta.isBlank()) {
       throw new ValidacaoDominioException("consulta_vazia", "A pergunta não pode estar vazia.");
     }
+
+    TextoEntrada.validar(pergunta);
+    TextoEntrada.validar(categoria);
 
     int topKEfetivo = resolverTopK(topKSolicitado);
     FiltroBuscaHibrida filtro =

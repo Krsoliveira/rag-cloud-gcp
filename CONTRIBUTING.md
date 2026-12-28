@@ -33,6 +33,8 @@ Toda funcionalidade, bug, tarefa técnica ou dívida técnica (`tipo:divida`) de
 
 ## Qualidade e definição de pronto
 
+Consulte o [guia de qualidade e segurança](docs/qualidade-e-seguranca.md) para os controles e seus limites. O [runbook](docs/runbook.md) reúne os procedimentos de diagnóstico e recuperação.
+
 Antes de abrir um PR, execute e confirme (conforme os módulos disponíveis na branch):
 
 - **Backend (`backend/`):** build, verificação de estilo/formatação, ArchUnit e testes unitários e de integração (Testcontainers com PostgreSQL + `pgvector`).

@@ -6,5 +6,9 @@ public interface OcrPort {
 
   record PaginaExtraida(int numeroPagina, String texto) {}
 
+  default boolean usarLayoutPdf() {
+    return false;
+  }
+
   List<PaginaExtraida> extrairTextoPdf(byte[] conteudoPdf);
 }

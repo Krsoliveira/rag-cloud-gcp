@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../services/api';
 import type { AuthResponse } from '../types/api';
+import { BrandMark, Icon } from './Icon';
 
 interface AuthViewProps {
   onAuthenticated: (auth: AuthResponse) => void;
@@ -59,27 +60,53 @@ export function AuthView({ onAuthenticated, theme, onToggleTheme }: AuthViewProp
 
   return (
     <main className="auth-page">
-      <section className="card auth-card" aria-labelledby="auth-heading">
+      <section className="auth-intro" aria-label="RAG Cloud">
+        <div className="auth-brand">
+          <BrandMark />
+          <strong>RAG Cloud</strong>
+        </div>
+        <div className="auth-intro-content">
+          <div className="auth-illustration" aria-hidden="true">
+            <div className="illustration-sheet sheet-back" />
+            <div className="illustration-sheet sheet-front">
+              <Icon name="documents" />
+              <span />
+              <span />
+              <span />
+            </div>
+            <div className="illustration-spark">
+              <Icon name="spark" />
+            </div>
+          </div>
+          <div className="auth-kicker">ÁREA DE TRABALHO DOCUMENTAL</div>
+          <h2>Seu conhecimento, conectado.</h2>
+          <p>Reúna documentos, encontre informações e converse com sua base de conhecimento.</p>
+        </div>
+        <div className="auth-intro-footer">
+          <Icon name="shield" /> Área pessoal de conhecimento
+        </div>
+      </section>
+      <section className="auth-card" aria-labelledby="auth-heading">
         <div className="auth-header">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div className="brand">
-              <div className="brand-mark" aria-hidden="true">
-                RG
-              </div>
-              <div>
-                <h1 id="auth-heading" className="brand-title" style={{ margin: 0 }}>
-                  RAG Cloud GCP
-                </h1>
-                <div className="brand-subtitle">Busca híbrida (pgvector) e chat fundamentado</div>
-              </div>
+          <div className="auth-heading-row">
+            <div>
+              <div className="eyebrow">RAG CLOUD</div>
+              <h1 id="auth-heading">
+                {modo === 'login' ? 'Bem-vindo de volta' : 'Crie sua conta'}
+              </h1>
+              <p>
+                {modo === 'login'
+                  ? 'Entre para acessar sua área de trabalho.'
+                  : 'Comece a organizar seus documentos.'}
+              </p>
             </div>
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="icon-button"
               onClick={onToggleTheme}
               aria-label="Alternar tema claro e escuro"
             >
-              {theme === 'light' ? 'Escuro' : 'Claro'}
+              <Icon name={theme === 'light' ? 'moon' : 'sun'} />
             </button>
           </div>
         </div>

@@ -5,3 +5,6 @@
 10027	INFO	Suspicious comments em respostas estáticas/health não aplicável a API JSON pura
 10049	IGNORE	API retorna Cache-Control no-store/no-cache intencionalmente por seguranca
 90005	IGNORE	Sec-Fetch-Dest e cabecalho de requisicao do cliente/spider, nao de resposta do servidor
+40018	FAIL	Injeção SQL exige correção antes da integração
+40012	FAIL	XSS refletido exige correção antes da integração
+40014	FAIL	XSS persistente exige correção antes da integração

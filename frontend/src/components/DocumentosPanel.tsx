@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../services/api';
 import type { ChunkResponse, DocumentoResponse, StatusDocumento } from '../types/api';
+import { Icon } from './Icon';
 
 interface DocumentosPanelProps {
   token: string;
 }
 
 const CATEGORIAS = ['geral', 'estudos', 'arquitetura', 'nuvem', 'pessoal'];
+
+const ROTULOS_SITUACAO: Record<StatusDocumento, string> = {
+  INDEXADO: 'Indexado',
+  PROCESSANDO: 'Processando',
+  AGUARDANDO: 'Aguardando',
+  ERRO: 'Erro',
+};
 
 const FORMATADOR_DATA = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -52,6 +60,7 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
   const [totalChunks, setTotalChunks] = useState(0);
   const [carregandoChunks, setCarregandoChunks] = useState(false);
   const [erroChunks, setErroChunks] = useState<string | null>(null);
+  const [arrastando, setArrastando] = useState(false);
 
   const carregarDocumentos = useCallback(async () => {
     setCarregando(true);
@@ -73,6 +82,14 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
     void carregarDocumentos();
   }, [carregarDocumentos]);
 
+  useEffect(() => {
+    if (docSelecionado) {
+      document
+        .getElementById('chunks-heading')
+        ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
+  }, [docSelecionado]);
+
   async function handleUpload(event: FormEvent) {
     event.preventDefault();
     setFeedback(null);
@@ -86,7 +103,7 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
       const doc = await api.uploadDocumento(token, arquivo, categoriaUpload);
       setFeedback({
         tipo: 'ok',
-        texto: `Documento "${doc.nomeOriginal}" recebido (status: ${doc.status}).`,
+        texto: `Documento "${doc.nomeOriginal}" recebido (situação: ${ROTULOS_SITUACAO[doc.status]}).`,
       });
       setArquivo(null);
       const input = document.getElementById('upload-arquivo') as HTMLInputElement | null;
@@ -111,7 +128,9 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
       setChunks(res.itens);
       setTotalChunks(res.total);
     } catch (err) {
-      setErroChunks(err instanceof ApiError ? err.message : 'Não foi possível carregar os chunks.');
+      setErroChunks(
+        err instanceof ApiError ? err.message : 'Não foi possível carregar os trechos.',
+      );
     } finally {
       setCarregandoChunks(false);
     }
@@ -147,12 +166,17 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
   return (
     <div className="docs-layout">
       <section className="card" aria-labelledby="docs-heading">
-        <h2 id="docs-heading" className="card-title">
-          Ingestão e documentos indexados
-        </h2>
+        <div className="section-heading">
+          <span className="section-icon">
+            <Icon name="documents" />
+          </span>
+          <h2 id="docs-heading" className="card-title">
+            Arquivos da biblioteca
+          </h2>
+        </div>
         <p className="card-subtitle">
-          Envie arquivos PDF, DOCX, TXT ou MD (até 50 MB). Os documentos são validados por{' '}
-          <em>magic bytes</em>, segmentados e vetorizados de forma isolada na sua conta.
+          Adicione arquivos à sua base e acompanhe a indexação. Formatos aceitos são PDF, DOCX, TXT
+          e MD, até 50 MB.
         </p>
 
         {feedback && (
@@ -165,11 +189,29 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
         )}
 
         <form onSubmit={handleUpload} className="upload-row" noValidate>
-          <div className="field">
-            <label htmlFor="upload-arquivo">Arquivo</label>
+          <div
+            className={`field upload-file ${arrastando ? 'is-dragging' : ''}`}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setArrastando(true);
+            }}
+            onDragLeave={() => setArrastando(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setArrastando(false);
+              const file = event.dataTransfer.files[0];
+              if (file) setArquivo(file);
+            }}
+          >
+            <label htmlFor="upload-arquivo">
+              <Icon name="plus" /> Selecionar arquivo
+            </label>
+            <span className="upload-help">
+              {arquivo ? arquivo.name : 'Arraste um arquivo ou selecione no computador'}
+            </span>
             <input
               id="upload-arquivo"
-              className="input"
+              className="file-input"
               type="file"
               accept=".pdf,.docx,.txt,.md"
               onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
@@ -198,6 +240,7 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
         </form>
 
         <div className="filter-row">
+          <h3 className="list-heading">Documentos enviados</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <label htmlFor="filtro-cat" className="brand-subtitle" style={{ fontWeight: 600 }}>
               Filtrar categoria:
@@ -223,7 +266,7 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
         {docParaExcluir && (
           <div className="confirm-bar" role="alertdialog" aria-label="Confirmar exclusão">
             <span>
-              Excluir <strong>{docParaExcluir.nomeOriginal}</strong>? Todos os chunks e vetores
+              Excluir <strong>{docParaExcluir.nomeOriginal}</strong>? Todos os trechos e vetores
               associados serão removidos permanentemente.
             </span>
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -290,7 +333,7 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
                   <th>Documento</th>
                   <th>Categoria</th>
                   <th className="num">Tamanho</th>
-                  <th>Status</th>
+                  <th>Situação</th>
                   <th>Enviado em</th>
                   <th className="num">Ações</th>
                 </tr>
@@ -307,7 +350,9 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
                     </td>
                     <td className="num">{formatarTamanho(doc.tamanhoBytes)}</td>
                     <td>
-                      <span className={`badge ${classeStatus(doc.status)}`}>{doc.status}</span>
+                      <span className={`badge ${classeStatus(doc.status)}`}>
+                        {ROTULOS_SITUACAO[doc.status]}
+                      </span>
                     </td>
                     <td className="tabular-nums">
                       {FORMATADOR_DATA.format(new Date(doc.criadoEm))}
@@ -319,7 +364,7 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
                           className="btn btn-secondary btn-sm"
                           onClick={() => void abrirChunks(doc)}
                         >
-                          Ver chunks
+                          Ver trechos
                         </button>
                         <button
                           type="button"
@@ -338,57 +383,61 @@ export function DocumentosPanel({ token }: DocumentosPanelProps) {
         )}
       </section>
 
-      <section className="card" aria-labelledby="chunks-heading">
-        <h2 id="chunks-heading" className="card-title">
-          Inspetor de chunks
-        </h2>
-        <p className="card-subtitle">
-          {docSelecionado
-            ? `${docSelecionado.nomeOriginal} · ${totalChunks} chunk(s) indexado(s)`
-            : 'Selecione "Ver chunks" em um documento para inspecionar segmentação, tokens e versão de embedding.'}
-        </p>
+      {docSelecionado && (
+        <section className="card" aria-labelledby="chunks-heading">
+          <h2 id="chunks-heading" className="card-title">
+            Trechos do documento
+          </h2>
+          <p className="card-subtitle">
+            {docSelecionado
+              ? `${docSelecionado.nomeOriginal} · ${totalChunks} trecho(s) indexado(s)`
+              : 'Selecione um documento para consultar seus trechos.'}
+          </p>
 
-        {!docSelecionado ? (
-          <div className="empty-state">
-            <p>Nenhum documento selecionado.</p>
-          </div>
-        ) : carregandoChunks ? (
-          <div>
-            <div className="skeleton" />
-            <div className="skeleton" />
-          </div>
-        ) : erroChunks ? (
-          <div className="alert alert-error" role="alert">
-            {erroChunks}
-          </div>
-        ) : chunks.length === 0 ? (
-          <div className="empty-state">
-            <p>Este documento ainda não possui chunks indexados.</p>
-          </div>
-        ) : (
-          <div>
-            {chunks.map((chunk) => (
-              <article key={chunk.id} className="chunk-card">
-                <div className="chunk-meta">
-                  <span className="badge badge-accent tabular-nums">#{chunk.chunkIndex}</span>
-                  {chunk.secao && <strong>{chunk.secao}</strong>}
-                  {chunk.paginaInicio != null && (
-                    <span className="tabular-nums">
-                      Pág. {chunk.paginaInicio}
-                      {chunk.paginaFim != null && chunk.paginaFim !== chunk.paginaInicio
-                        ? `–${chunk.paginaFim}`
-                        : ''}
+          {!docSelecionado ? (
+            <div className="empty-state">
+              <p>Nenhum documento selecionado.</p>
+            </div>
+          ) : carregandoChunks ? (
+            <div>
+              <div className="skeleton" />
+              <div className="skeleton" />
+            </div>
+          ) : erroChunks ? (
+            <div className="alert alert-error" role="alert">
+              {erroChunks}
+            </div>
+          ) : chunks.length === 0 ? (
+            <div className="empty-state">
+              <p>Este documento ainda não possui trechos indexados.</p>
+            </div>
+          ) : (
+            <div>
+              {chunks.map((chunk) => (
+                <article key={chunk.id} className="chunk-card">
+                  <div className="chunk-meta">
+                    <span className="badge badge-accent tabular-nums">#{chunk.chunkIndex}</span>
+                    {chunk.secao && <strong>{chunk.secao}</strong>}
+                    {chunk.paginaInicio != null && (
+                      <span className="tabular-nums">
+                        Pág. {chunk.paginaInicio}
+                        {chunk.paginaFim != null && chunk.paginaFim !== chunk.paginaInicio
+                          ? `–${chunk.paginaFim}`
+                          : ''}
+                      </span>
+                    )}
+                    <span className="tabular-nums">{chunk.tokenCount} unidades de texto</span>
+                    <span className="badge badge-neutral mono">
+                      Modelo {chunk.embeddingModelVersion}
                     </span>
-                  )}
-                  <span className="tabular-nums">{chunk.tokenCount} tokens</span>
-                  <span className="badge badge-neutral mono">{chunk.embeddingModelVersion}</span>
-                </div>
-                <p className="chunk-body">{chunk.conteudo}</p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+                  </div>
+                  <p className="chunk-body">{chunk.conteudo}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -53,3 +53,7 @@ O `rag-cloud-gcp` é um projeto de portfólio focado em engenharia de software, 
 
 - **Positivas:** regressões, segredos, CVEs, violações de arquitetura e erros de Dockerfile/API são barrados antes do merge; issues dão histórico claro de entregas e dívidas.
 - **Trade-offs:** PRs ficam mais exigentes e levam alguns minutos a mais no CI; o DAST roda apenas após push em `develop`/`main` e semanalmente para não travar PRs com falsos positivos transitórios ou latência elevada.
+
+## Atualização operacional
+
+O fluxo atual também executa DAST em PRs com ambiente efêmero, testes autenticados de isolamento e ZAP API Scan. As SBOMs da release abrangem aplicações e imagens. Os detalhes e limites dos controles atuais estão em [qualidade e segurança](../qualidade-e-seguranca.md). A matriz acima registra a decisão original.
