@@ -189,12 +189,16 @@ class AutenticacaoServiceTest {
     }
 
     @Override
-    public void revogarPorId(UUID tokenId, Instant revogadoEm) {
-      porHash.replaceAll((k, v) ->
-          v.id().equals(tokenId)
-              ? new RefreshToken(
-                  v.id(), v.usuarioId(), v.tokenHash(), v.expiraEm(), revogadoEm, v.criadoEm())
-              : v);
+    public boolean revogarPorId(UUID tokenId, Instant revogadoEm) {
+      var token =
+          porHash.values().stream()
+              .filter(v -> v.id().equals(tokenId) && v.revogadoEm() == null)
+              .findFirst();
+      token.ifPresent(v ->
+          salvar(
+              new RefreshToken(
+                  v.id(), v.usuarioId(), v.tokenHash(), v.expiraEm(), revogadoEm, v.criadoEm())));
+      return token.isPresent();
     }
 
     @Override

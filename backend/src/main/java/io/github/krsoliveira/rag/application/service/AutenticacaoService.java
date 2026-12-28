@@ -23,6 +23,8 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 public class AutenticacaoService {
 
@@ -104,6 +106,7 @@ public class AutenticacaoService {
     return new ResultadoAutenticacao(usuario, tokens);
   }
 
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public ParTokens renovar(String refreshTokenBruto) {
     if (refreshTokenBruto == null || refreshTokenBruto.isBlank()) {
       throw new CredenciaisInvalidasException(
@@ -132,7 +135,10 @@ public class AutenticacaoService {
                 new CredenciaisInvalidasException(
                     "refresh_token_invalido", "Refresh token inválido ou expirado."));
 
-    refreshTokenRepository.revogarPorId(salvo.id(), agora);
+    if (!refreshTokenRepository.revogarPorId(salvo.id(), agora)) {
+      throw new CredenciaisInvalidasException(
+          "refresh_token_invalido", "Refresh token inválido ou expirado.");
+    }
     return emitirParTokens(usuario, agora);
   }
 

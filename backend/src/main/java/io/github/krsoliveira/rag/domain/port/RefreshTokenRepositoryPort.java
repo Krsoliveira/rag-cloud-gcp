@@ -11,7 +11,8 @@ public interface RefreshTokenRepositoryPort {
 
   Optional<RefreshToken> buscarPorHash(String tokenHash);
 
-  void revogarPorId(UUID tokenId, Instant revogadoEm);
+  /** Retorna se o token foi revogado por esta operação. */
+  boolean revogarPorId(UUID tokenId, Instant revogadoEm);
 
   void revogarTodosDoUsuario(UUID usuarioId, Instant revogadoEm);
 }
