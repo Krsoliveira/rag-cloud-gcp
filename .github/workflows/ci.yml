@@ -32,6 +32,15 @@ jobs:
             maven-${{ runner.os }}-
       - name: Build, Spotless, ArchUnit, Testcontainers e JaCoCo
         run: mvn -B -f backend/pom.xml clean verify
+      - name: Publicar resultados da avaliação de segurança do RAG
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: avaliacao-seguranca-rag
+          path: |
+            backend/target/surefire-reports/io.github.krsoliveira.rag.infrastructure.persistence.SegurancaRagIntegrationTest.txt
+            backend/target/surefire-reports/io.github.krsoliveira.rag.infrastructure.gcp.PromptRagTest.txt
+          if-no-files-found: error
       - name: Comparar reordenação no conjunto de integração
         run: python3 scripts/comparar_ordenacao.py backend/target/rag-candidatos.jsonl --k 5 > backend/target/comparacao-ordenacao.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
