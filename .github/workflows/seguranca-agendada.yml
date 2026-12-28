@@ -11,10 +11,11 @@ permissions:
 jobs:
   varredura-dependencias-agendada:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
       contents: read
       issues: write
+      attestations: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Varredura Trivy no repositorio
@@ -24,6 +25,22 @@ jobs:
           scan-ref: .
           severity: HIGH,CRITICAL
           exit-code: '1'
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Gerar e verificar SBOMs da revisão atual
+        run: |
+          mvn -B -f backend/pom.xml -DskipTests package
+          (cd frontend && npm sbom --sbom-format=cyclonedx --package-lock-only > ../sbom-frontend.cdx.json)
+          python3 scripts/validar_sbom.py backend/target/sbom.json sbom-frontend.cdx.json
+          trivy sbom --severity HIGH,CRITICAL --exit-code 1 backend/target/sbom.json
+          trivy sbom --severity HIGH,CRITICAL --exit-code 1 sbom-frontend.cdx.json
       - name: Baixar SBOM da ultima release publicada
         id: baixar-sbom
         env:
@@ -35,8 +52,23 @@ jobs:
             echo "Nenhuma release publicada ainda; pulando varredura da SBOM da release."
             exit 0
           fi
+          TEM_MANIFESTO=$(gh release view "$TAG" --json assets --jq '[.assets[].name] | index("sbom-SHA256SUMS") != null')
+          if [ "$TEM_MANIFESTO" != "true" ]; then
+            echo "::warning::Release legada sem manifesto atestado; SBOMs da revisão atual foram verificados."
+            echo "encontrou=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           mkdir sboms
           gh release download "$TAG" --pattern 'sbom-*.cdx.json' --dir sboms
+          gh release download "$TAG" --pattern 'sbom-SHA256SUMS' --dir sboms
+          for nome in sbom-backend.cdx.json sbom-frontend.cdx.json sbom-imagem-backend.cdx.json sbom-imagem-frontend.cdx.json; do
+            test -f "sboms/$nome" || { echo "SBOM obrigatório ausente: $nome"; exit 1; }
+          done
+          (cd sboms && sha256sum --check sbom-SHA256SUMS)
+          for arquivo in sboms/*.cdx.json; do
+            gh attestation verify "$arquivo" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          done
           python3 scripts/validar_sbom.py sboms/*.cdx.json
           echo "encontrou=true" >> "$GITHUB_OUTPUT"
       - name: Varredura Trivy nas SBOMs da ultima release

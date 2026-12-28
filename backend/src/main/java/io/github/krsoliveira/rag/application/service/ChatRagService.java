@@ -14,6 +14,7 @@ import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort;
 import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort.CitacaoGerada;
 import io.github.krsoliveira.rag.domain.port.GeradorRespostaPort.RespostaFundamentada;
 import io.github.krsoliveira.rag.domain.service.CalculadoraTabela;
+import io.github.krsoliveira.rag.domain.service.TextoEntrada;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -63,6 +64,9 @@ public class ChatRagService {
     if (pergunta == null || pergunta.isBlank()) {
       throw new ValidacaoDominioException("pergunta_vazia", "A pergunta não pode estar vazia.");
     }
+
+    TextoEntrada.validar(pergunta);
+    TextoEntrada.validar(categoria);
 
     String perguntaLimpa = pergunta.trim();
     Instant agora = clock.instant();

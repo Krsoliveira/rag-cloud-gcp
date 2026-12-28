@@ -204,3 +204,5 @@ Distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE) para mais detalhe
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Kaique_Rafael-0A66C2?style=flat-square&logo=linkedin)](https://www.linkedin.com/in/kaique-rafael-oliveira-858294166/)
 [![GitHub](https://img.shields.io/badge/GitHub-Krsoliveira-181717?style=flat-square&logo=github)](https://github.com/Krsoliveira)
+
+Consulte a [validação de qualidade e staging](docs/validacao-qualidade.md) para os experimentos e verificações de release.

@@ -99,6 +99,9 @@ jobs:
           artifact_name: zap-api
           allow_issue_writing: false
           fail_action: true
+      - name: Resumir causas de erros do backend
+        if: always()
+        run: docker logs rag-backend 2>&1 | python3 -B scripts/resumir_erros_api.py
       - name: Remover ambiente efemero
         if: always()
         run: |

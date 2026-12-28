@@ -12,14 +12,17 @@ import io.github.krsoliveira.rag.domain.exception.ValidacaoDominioException;
 import io.github.krsoliveira.rag.infrastructure.observability.CorrelationIdFilter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 class GlobalExceptionHandlerTest {
@@ -82,6 +85,29 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void rejeitaIdentificadorEParametrosInvalidosSemErroInterno() throws Exception {
+    mockMvc
+        .perform(get("/teste/id/invalido"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(400));
+    mockMvc
+        .perform(get("/teste/id/550e8400-e29b-41d4-a716-446655440000").param("pagina", "abc"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(400));
+    mockMvc
+        .perform(get("/teste/id/550e8400-e29b-41d4-a716-446655440000"))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void rejeitaJsonMalformadoSemExporDetalhes() throws Exception {
+    mockMvc
+        .perform(post("/teste/validacao").contentType(MediaType.APPLICATION_JSON).content("{"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("Os dados enviados na requisição são inválidos."));
+  }
+
+  @Test
   void deveRetornarProblemDetail500SemVazarDetalhesInternos() throws Exception {
     mockMvc
         .perform(get("/teste/inesperado"))
@@ -108,6 +134,9 @@ class GlobalExceptionHandlerTest {
 
     @PostMapping("/teste/validacao")
     void validacao(@Valid @RequestBody EntradaTeste entrada) {}
+
+    @GetMapping("/teste/id/{id}")
+    void id(@PathVariable UUID id, @RequestParam int pagina) {}
 
     @GetMapping("/teste/inesperado")
     void inesperado() {
