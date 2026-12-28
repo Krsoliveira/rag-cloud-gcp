@@ -72,6 +72,12 @@ def executar(base):
            "Origem externa autorizada indevidamente")
 
     dono, outro = registrar(base), registrar(base)
+    for caminho in ("/api/v1/documentos/id-invalido", "/api/v1/documentos?pagina=abc"):
+        status, _, _ = requisitar(base, caminho, token=dono)
+        exigir(status == 400, "Parâmetro inválido não retornou HTTP 400")
+    status, _, _ = requisitar(base, "/api/v1/chat", "POST", b"{", dono,
+                              {"Content-Type": "application/json"})
+    exigir(status == 400, "JSON inválido não retornou HTTP 400")
     status, _, _ = requisitar(base, "/api/v1/internal/ingestao/processar", "POST",
                               {}, token=dono)
     exigir(status in (401, 403), "JWT de usuário aceito no worker")

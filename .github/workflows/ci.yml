@@ -32,6 +32,13 @@ jobs:
             maven-${{ runner.os }}-
       - name: Build, Spotless, ArchUnit, Testcontainers e JaCoCo
         run: mvn -B -f backend/pom.xml clean verify
+      - name: Comparar reordenação no conjunto de integração
+        run: python3 scripts/comparar_ordenacao.py backend/target/rag-candidatos.jsonl --k 5 > backend/target/comparacao-ordenacao.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: avaliacao-ordenacao
+          path: backend/target/comparacao-ordenacao.json
+          if-no-files-found: error
       - name: Validar SBOM do backend
         run: python3 scripts/validar_sbom.py backend/target/sbom.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -76,7 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Testar métricas de recuperação
-        run: python3 -B -m unittest discover -s scripts -p 'test_avaliar_recuperacao.py'
+        run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
 
   segredos:
     runs-on: ubuntu-latest

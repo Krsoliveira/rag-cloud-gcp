@@ -1,0 +1,29 @@
+{
+  "documentos": [
+    {
+      "id": "receitas",
+      "texto": "# Receita anual\n| Ano | Receita |\n| --- | --- |\n| 2024 | R$ 100.000,00 |\n| 2025 | R$ 150.000,00 |\n"
+    },
+    {
+      "id": "estoque",
+      "texto": "# Estoque de peças\n| Ano | Quantidade |\n| --- | --- |\n| 2024 | 10 |\n| 2025 | 20 |\n"
+    }
+  ],
+  "casos": [
+    {
+      "pergunta": "Qual foi o crescimento percentual de 2024 para 2025 na coluna Receita?",
+      "documento": "receitas",
+      "esperado": "50 %"
+    },
+    {
+      "pergunta": "Qual é a soma entre 2024 e 2025 na coluna Receita?",
+      "documento": "receitas",
+      "esperado": "250.000"
+    },
+    {
+      "pergunta": "Qual é a média entre 2024 e 2025 na coluna Quantidade?",
+      "documento": "estoque",
+      "esperado": "15"
+    }
+  ]
+}

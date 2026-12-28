@@ -9,7 +9,11 @@ import io.github.krsoliveira.rag.domain.model.Documento;
 import io.github.krsoliveira.rag.domain.model.ResultadoBuscaChunk;
 import io.github.krsoliveira.rag.domain.model.UuidV7;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -18,6 +22,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Avaliação offline (golden set 100% fictício) medindo Recall@5, MRR@5 e policy gate. */
 @SpringBootTest
@@ -37,7 +42,7 @@ class GoldenSetRetrievalIntegrationTest extends AbstractPgVectorIntegrationTest 
   @Autowired private JdbcTemplate jdbcTemplate;
 
   @Test
-  void deveAtingirRecall5EMrr5EAcionarPolicyGateForaDaBase() {
+  void deveAtingirRecall5EMrr5EAcionarPolicyGateForaDaBase() throws Exception {
     UUID usuarioId = UuidV7.gerar();
     jdbcTemplate.update(
         "INSERT INTO usuarios (id, email, nome, senha_hash) VALUES (?, ?, 'Eval', 'hash')",
@@ -93,11 +98,22 @@ class GoldenSetRetrievalIntegrationTest extends AbstractPgVectorIntegrationTest 
             new CasoEval("glaciar Perito Moreno trekking", docViagem.id()),
             new CasoEval("trilha Laguna de los Tres El Chalten", docViagem.id()));
 
+    var linhas = new ArrayList<String>();
+    var json = JsonMapper.builder().build();
     int hits = 0;
     double somaMrr = 0.0;
     for (CasoEval caso : casos) {
       List<ResultadoBuscaChunk> res =
           consultaHibridaService.buscar(usuarioId, caso.pergunta(), null, 5);
+      linhas.add(
+          json.writeValueAsString(
+              Map.of(
+                  "pergunta", caso.pergunta(),
+                  "relevantes", List.of(caso.documentoEsperado().toString()),
+                  "candidatos",
+                      res.stream()
+                          .map(c -> Map.of("id", c.documentoId().toString(), "texto", c.conteudo()))
+                          .toList())));
       int rankEncontrado = -1;
       for (int i = 0; i < res.size(); i++) {
         if (res.get(i).documentoId().equals(caso.documentoEsperado())) {
@@ -110,6 +126,12 @@ class GoldenSetRetrievalIntegrationTest extends AbstractPgVectorIntegrationTest 
         somaMrr += 1.0 / rankEncontrado;
       }
     }
+
+    Files.createDirectories(Path.of("target"));
+    Files.writeString(
+        Path.of("target", "rag-candidatos.jsonl"),
+        String.join("\n", linhas) + "\n",
+        StandardCharsets.UTF_8);
 
     double recallAt5 = hits / (double) casos.size();
     double mrrAt5 = somaMrr / casos.size();
