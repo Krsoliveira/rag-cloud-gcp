@@ -144,7 +144,9 @@ O GIF no início do README mostra a aplicação com PostgreSQL, adaptadores loca
 
 ### Versão mobile
 
-<img src="docs/assets/demo-mobile-dark-v1.png" alt="Interface mobile em tema escuro" width="320" />
+Interface em viewport móvel de 390 px, em tema claro, com a mesma conversa e citações da demonstração desktop.
+
+<img src="docs/assets/demo-mobile-v2.png" alt="Conversa móvel sobre autenticação no Cloud Run, com resposta e duas citações" width="320" />
 
 </details>
 
