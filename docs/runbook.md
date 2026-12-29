@@ -49,7 +49,7 @@ Configure `GCP_TASKS_WORKER_URL` com a URL HTTPS do endpoint `/api/v1/internal/i
 
 `GCP_TASKS_OIDC_AUDIENCE` define a audiência esperada e enviada pelo Cloud Tasks. Sem esse valor, a URL completa do worker é usada. Em Cloud Run com autenticação IAM, configure a audiência aceita pelo serviço, em geral a URL base do serviço, sem o caminho do endpoint. A conta de serviço precisa de permissão para invocar o serviço, e o agente do Cloud Tasks precisa poder emitir o token para ela. Verifique as políticas IAM e as restrições de ingresso antes de promover a revisão.
 
-Se as entregas falharem, confira a audiência, o e-mail da conta, as permissões e os logs da fila. Teste uma entrega real em staging com documentos sintéticos. A validação de identidade em nuvem depende dessa verificação no ambiente.
+Se as entregas falharem, confira a audiência, o e-mail da conta, as permissões e os logs da fila. Teste uma entrega real com documentos sintéticos. Consulte a [validação em staging com Cloud Tasks e OIDC](staging-cloud-tasks-oidc.md) para os passos, as permissões por identidade e os resultados observados.
 
 ### Recuperação de revisão
 
