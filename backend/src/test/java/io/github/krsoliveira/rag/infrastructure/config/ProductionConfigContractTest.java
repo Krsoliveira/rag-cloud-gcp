@@ -21,6 +21,10 @@ class ProductionConfigContractTest {
     assertThat(yaml).contains("console: logstash");
     assertThat(yaml).contains("provider: ${APP_CLOUD_PROVIDER:gcp}");
     assertThat(yaml).contains("jwt-secret: ${JWT_SECRET}");
+    assertThat(yaml).contains("gemini-model: ${GCP_VERTEX_GEMINI_MODEL:gemini-3.5-flash}");
+    assertThat(yaml)
+        .contains(
+            "gemini-location: ${GCP_VERTEX_GEMINI_LOCATION:${GCP_LOCATION:southamerica-east1}}");
     assertThat(yaml).contains("enabled: false");
   }
 }
