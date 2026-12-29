@@ -20,6 +20,8 @@
 
 24 perguntas sobre oito documentos sintéticos, com embeddings locais. [Relatório de benchmarks](docs/benchmarks-rag.md) reúne gráficos, p95, resultados de tabelas, custo estimado e comandos de reprodução.
 
+No [benchmark com Gemini real](docs/benchmark-gemini.md), 16/16 respostas tiveram fatos e citações esperados e 4/4 perguntas sem evidência foram recusadas. O p95 foi 3,69 s em uma amostra sintética pequena.
+
 [![CI](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml?query=branch%3Amain)
 [![DAST](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml/badge.svg?branch=main)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml?query=branch%3Amain)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
