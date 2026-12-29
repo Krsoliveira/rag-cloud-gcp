@@ -43,6 +43,16 @@ jobs:
           if-no-files-found: error
       - name: Comparar reordenação no conjunto de integração
         run: python3 scripts/comparar_ordenacao.py backend/target/rag-candidatos.jsonl --k 5 > backend/target/comparacao-ordenacao.json
+      - name: Resumir benchmark local das buscas
+        run: |
+          python3 scripts/resumir_benchmark_buscas.py backend/target/comparacao-buscas.jsonl --k 5 | tee backend/target/comparacao-buscas-resumo.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-buscas
+          path: |
+            backend/target/comparacao-buscas.jsonl
+            backend/target/comparacao-buscas-resumo.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: avaliacao-ordenacao
