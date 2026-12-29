@@ -64,15 +64,24 @@ public class GcpVertexGeminiAdapter implements GeradorRespostaPort {
 
   @Override
   public RespostaFundamentada gerarResposta(String pergunta, List<ResultadoBuscaChunk> contexto) {
+    return gerarRespostaComUso(pergunta, contexto).resposta();
+  }
+
+  /** Metadados de uso retornados pelo Vertex, sem conteúdo de credenciais. */
+  public record RespostaComUso(
+      RespostaFundamentada resposta, long tokensEntrada, long tokensSaidaERaciocinio) {}
+
+  public RespostaComUso gerarRespostaComUso(String pergunta, List<ResultadoBuscaChunk> contexto) {
     String projectId = credentialsProvider.exigirProjectId();
     String location = properties.geminiLocation();
     String model = properties.geminiModel();
 
+    String host = hostParaLocalizacao(location);
     URI endpoint =
         URI.create(
             "https://"
-                + ("global".equals(location) ? "" : location + "-")
-                + "aiplatform.googleapis.com/v1/projects/"
+                + host
+                + "/v1/projects/"
                 + projectId
                 + "/locations/"
                 + location
@@ -100,7 +109,22 @@ public class GcpVertexGeminiAdapter implements GeradorRespostaPort {
                     "application/json")));
 
     String jsonResp = executarComRetry(endpoint, body);
-    return parseRespostaModelo(jsonResp);
+    JsonNode uso = objectMapper.readTree(jsonResp).path("usageMetadata");
+    long entrada = uso.path("promptTokenCount").asLong(-1);
+    long total = uso.path("totalTokenCount").asLong(-1);
+    long candidatos = uso.path("candidatesTokenCount").asLong(0);
+    long raciocinio = uso.path("thoughtsTokenCount").asLong(0);
+    long saida =
+        total >= entrada && entrada >= 0 ? Math.max(total - entrada, candidatos + raciocinio) : -1;
+    return new RespostaComUso(parseRespostaModelo(jsonResp), entrada, saida);
+  }
+
+  static String hostParaLocalizacao(String location) {
+    return switch (location) {
+      case "global" -> "aiplatform.googleapis.com";
+      case "us", "eu" -> "aiplatform." + location + ".rep.googleapis.com";
+      default -> location + "-aiplatform.googleapis.com";
+    };
   }
 
   private RespostaFundamentada parseRespostaModelo(String jsonResp) {

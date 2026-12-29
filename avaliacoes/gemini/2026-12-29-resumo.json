@@ -1,0 +1,18 @@
+{
+  "medicoes": 20,
+  "perguntas": 10,
+  "respondiveis": 16,
+  "sem_resposta": 4,
+  "fatos_presentes": 16,
+  "citacao_correta": 16,
+  "fatos_e_citacao": 16,
+  "recusas_corretas": 4,
+  "p50_ms": 3010.4179,
+  "p95_ms": 3690.9935,
+  "tokens_entrada_geracao": 11348,
+  "tokens_saida_e_raciocinio": 8809,
+  "custo_geracao_usd_estimado": 0.10593330000000001,
+  "teto_estimado_embedding_consultas_usd": 0.0001674,
+  "custo_consultas_usd_estimado": 0.1061007,
+  "custo_medio_por_consulta_usd_estimado": 0.0053050350000000005
+}
