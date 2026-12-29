@@ -53,6 +53,7 @@ public class GcpVertexGeminiAdapter implements GeradorRespostaPort {
       GcpProperties properties,
       GcpCredentialsProvider credentialsProvider,
       ObjectMapper objectMapper) {
+    validarModeloLocalizacao(properties.geminiModel(), properties.geminiLocation());
     this.properties = properties;
     this.credentialsProvider = credentialsProvider;
     this.objectMapper = objectMapper;
@@ -60,6 +61,29 @@ public class GcpVertexGeminiAdapter implements GeradorRespostaPort {
         HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(properties.httpTimeoutSeconds()))
             .build();
+  }
+
+  static void validarModeloLocalizacao(String modelo, String localizacao) {
+    // Disponibilidade publicada para Gemini 3.5 Flash. Modelos personalizados mantêm sua
+    // configuração.
+    if ("gemini-3.5-flash".equals(modelo)
+        && (localizacao == null
+            || !List.of(
+                    "global",
+                    "us",
+                    "eu",
+                    "northamerica-northeast1",
+                    "europe-west2",
+                    "europe-west3",
+                    "asia-northeast1",
+                    "asia-south1",
+                    "asia-southeast1",
+                    "australia-southeast1")
+                .contains(localizacao))) {
+      throw new IllegalArgumentException(
+          "Localização incompatível com gemini-3.5-flash. Configure "
+              + "GCP_VERTEX_GEMINI_LOCATION com um endpoint suportado e valide a residência dos dados.");
+    }
   }
 
   @Override
