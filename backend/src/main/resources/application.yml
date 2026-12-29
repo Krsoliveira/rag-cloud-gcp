@@ -86,6 +86,6 @@ app:
     tasks-oidc-audience: ${GCP_TASKS_OIDC_AUDIENCE:}
     tasks-service-account-email: ${GCP_TASKS_SERVICE_ACCOUNT_EMAIL:}
     embedding-model: ${GCP_VERTEX_EMBEDDING_MODEL:gemini-embedding-001}
-    gemini-model: ${GCP_VERTEX_GEMINI_MODEL:gemini-2.5-flash}
+    gemini-model: ${GCP_VERTEX_GEMINI_MODEL:gemini-3.5-flash}
     gemini-location: ${GCP_VERTEX_GEMINI_LOCATION:${GCP_LOCATION:southamerica-east1}}
     http-timeout-seconds: 30

@@ -92,6 +92,8 @@ O perfil local usa adaptadores determinísticos e permite experimentar o fluxo s
 
 A lista completa e documentada de variáveis está em [`.env.example`](.env.example).
 
+Para usar o Gemini no GCP, configure `GCP_VERTEX_GEMINI_LOCATION` em uma localização compatível com o modelo. O exemplo usa `gemini-3.5-flash` em `us` e embeddings em `us-central1`. Revise residência e custos antes de ativar o provedor. Consulte o [guia de configuração do Gemini](docs/configuracao-gemini.md).
+
 > **Aviso de segurança:** nunca versione `.env`, chaves `*.json` de Service Account ou segredos reais.
 
 ---

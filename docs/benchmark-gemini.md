@@ -22,7 +22,7 @@ Consulte as [respostas e medições](../avaliacoes/gemini/2026-12-29.jsonl) e o 
 - A recusa é correta quando uma pergunta sem resposta não recebe evidência nem fontes.
 - Os tokens de geração vêm de `usageMetadata`, incluindo saída e raciocínio. Foram registrados 11.348 tokens de entrada e 8.809 de saída e raciocínio. O custo usa US$ 1,65 e US$ 9,90 por milhão de tokens, respectivamente. Os embeddings usam uma estimativa conservadora por bytes UTF-8 a US$ 0,15 por milhão. Consulte os [preços](https://cloud.google.com/model-garden/pricing) e a [documentação de endpoints](https://docs.cloud.google.com/gemini/platform/resources/locations) antes de repetir.
 - O valor é uma estimativa das consultas medidas. Exclui ingestão, impostos, infraestrutura e possíveis tentativas adicionais. A fatura é a fonte do valor efetivamente cobrado.
-- A tentativa anterior com `gemini-2.5-flash` em `us-central1` retornou HTTP 404. O [ciclo de vida publicado pelo Google](https://docs.cloud.google.com/gemini/platform/models/model-versions) informa aposentadoria em 20/10/2026. A atualização da configuração padrão está acompanhada na [issue #45](https://github.com/Krsoliveira/rag-cloud-gcp/issues/45).
+- A tentativa anterior com `gemini-2.5-flash` em `us-central1` retornou HTTP 404. O [ciclo de vida publicado pelo Google](https://docs.cloud.google.com/gemini/platform/models/model-versions) informa aposentadoria em 20/10/2026. Consulte a [configuração atual](configuracao-gemini.md) e a [issue #45](https://github.com/Krsoliveira/rag-cloud-gcp/issues/45).
 
 ## Execução autorizada
 
