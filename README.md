@@ -10,6 +10,16 @@
 
 **Demonstração local** · Cadastro, biblioteca, chat com fontes e busca híbrida com dados fictícios.
 
+### Resultados medidos
+
+| Recuperação local | Recall@5 | MRR@5 | Latência p50 |
+| --- | ---: | ---: | ---: |
+| Lexical | 62,5% | 0,625 | 1,21 ms |
+| Vetorial | 100% | 0,979 | 2,52 ms |
+| Híbrida | 100% | 0,979 | 5,63 ms |
+
+24 perguntas sobre oito documentos sintéticos, com embeddings locais. [Relatório de benchmarks](docs/benchmarks-rag.md) reúne gráficos, p95, resultados de tabelas, custo estimado e comandos de reprodução.
+
 [![CI](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/ci.yml?query=branch%3Amain)
 [![DAST](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml/badge.svg?branch=main)](https://github.com/Krsoliveira/rag-cloud-gcp/actions/workflows/dast.yml?query=branch%3Amain)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)

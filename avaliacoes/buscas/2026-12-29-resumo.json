@@ -1,0 +1,29 @@
+{
+  "k": 5,
+  "estrategias": {
+    "lexical": {
+      "perguntas": 24,
+      "medicoes": 72,
+      "recall_at_k": 0.625,
+      "mrr_at_k": 0.625,
+      "p50_ms": 1.2095,
+      "p95_ms": 2.2807
+    },
+    "vetorial": {
+      "perguntas": 24,
+      "medicoes": 72,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.9791666666666666,
+      "p50_ms": 2.52445,
+      "p95_ms": 4.9135
+    },
+    "hibrida": {
+      "perguntas": 24,
+      "medicoes": 72,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.9791666666666666,
+      "p50_ms": 5.6337,
+      "p95_ms": 53.464
+    }
+  }
+}
