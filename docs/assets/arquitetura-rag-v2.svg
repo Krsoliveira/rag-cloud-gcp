@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
+  <title id="title">Arquitetura do RAG Cloud</title>
+  <desc id="desc">A ingestão valida e armazena documentos, processa a fila, extrai trechos, gera embeddings e grava o índice. A consulta recupera trechos do índice, verifica evidências, gera uma resposta e valida as citações.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#67c9a4"/>
+    </marker>
+    <style>
+      .title{font:700 25px system-ui,Segoe UI,sans-serif;fill:#effbf5}
+      .lane{font:700 15px system-ui,Segoe UI,sans-serif;fill:#7ce1b8;letter-spacing:1.5px}
+      .node{fill:#1c3c32;stroke:#447a65;stroke-width:1.4}
+      .name{font:700 17px system-ui,Segoe UI,sans-serif;fill:#f0faf5}
+      .detail{font:14px system-ui,Segoe UI,sans-serif;fill:#b9d6c8}
+      .edge{stroke:#67c9a4;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1200" height="500" rx="20" fill="#102a22"/>
+  <text x="26" y="39" class="title">RAG Cloud · Fluxo de ponta a ponta</text>
+  <text x="26" y="77" class="lane">01  INGESTÃO</text>
+  <g transform="translate(26 92)">
+    <rect class="node" width="210" height="100" rx="12"/>
+    <text x="14" y="30" class="name">Frontend e API</text>
+    <text x="14" y="55" class="detail">JWT · validação</text>
+    <text x="14" y="76" class="detail">Deduplicação</text>
+  </g>
+  <g transform="translate(265 92)">
+    <rect class="node" width="210" height="100" rx="12"/>
+    <text x="14" y="30" class="name">Armazenamento</text>
+    <text x="14" y="55" class="detail">Cloud Storage</text>
+    <text x="14" y="76" class="detail">Cloud Tasks · OIDC</text>
+  </g>
+  <g transform="translate(504 92)">
+    <rect class="node" width="210" height="100" rx="12"/>
+    <text x="14" y="30" class="name">Extração</text>
+    <text x="14" y="55" class="detail">Document AI · OCR</text>
+    <text x="14" y="76" class="detail">Segmentação em trechos</text>
+  </g>
+  <g transform="translate(743 92)">
+    <rect class="node" width="190" height="100" rx="12"/>
+    <text x="14" y="30" class="name">Embeddings</text>
+    <text x="14" y="55" class="detail">Vertex AI</text>
+    <text x="14" y="76" class="detail">Versão e dimensão</text>
+  </g>
+  <g transform="translate(962 92)">
+    <rect width="212" height="100" rx="12" fill="#235b46" stroke="#68cba1" stroke-width="1.5"/>
+    <text x="14" y="30" class="name">Índice</text>
+    <text x="14" y="55" class="detail">PostgreSQL</text>
+    <text x="14" y="76" class="detail">pgvector · texto</text>
+  </g>
+  <path class="edge" d="M236 142 H260 M475 142 H499 M714 142 H738 M933 142 H957"/>
+  <text x="26" y="239" class="lane">02  CONSULTA</text>
+  <g transform="translate(26 254)">
+    <rect class="node" width="210" height="100" rx="12"/>
+    <text x="14" y="30" class="name">Pergunta</text>
+    <text x="14" y="55" class="detail">Frontend · API</text>
+    <text x="14" y="76" class="detail">Escopo do usuário</text>
+  </g>
+  <g transform="translate(265 254)">
+    <rect class="node" width="210" height="100" rx="12"/>
+    <text x="14" y="30" class="name">Busca híbrida</text>
+    <text x="14" y="55" class="detail">Embedding da pergunta</text>
+    <text x="14" y="76" class="detail">Vetorial · lexical · RRF</text>
+  </g>
+  <g transform="translate(504 254)">
+    <rect class="node" width="210" height="100" rx="12"/>
+    <text x="14" y="30" class="name">Evidências</text>
+    <text x="14" y="55" class="detail">Filtro de suficiência</text>
+    <text x="14" y="76" class="detail">Trechos autorizados</text>
+  </g>
+  <g transform="translate(743 254)">
+    <rect class="node" width="190" height="100" rx="12"/>
+    <text x="14" y="30" class="name">Geração</text>
+    <text x="14" y="55" class="detail">Gemini · Vertex AI</text>
+    <text x="14" y="76" class="detail">Resposta estruturada</text>
+  </g>
+  <g transform="translate(962 254)">
+    <rect width="212" height="100" rx="12" fill="#235b46" stroke="#68cba1" stroke-width="1.5"/>
+    <text x="14" y="30" class="name">Resposta</text>
+    <text x="14" y="55" class="detail">Validação de citações</text>
+    <text x="14" y="76" class="detail">Exibição no chat</text>
+  </g>
+  <path class="edge" d="M236 304 H260 M475 304 H499 M714 304 H738 M933 304 H957"/>
+  <rect x="26" y="385" width="1148" height="88" rx="12" fill="#17362b" stroke="#315b49"/>
+  <text x="42" y="414" class="name">Controles transversais</text>
+  <text x="42" y="440" class="detail">Isolamento por usuário · logs com correlação · portas e adaptadores · testes e CI</text>
+  <text x="42" y="460" class="detail">O perfil local usa PostgreSQL e adaptadores determinísticos. Os serviços GCP dependem de configuração.</text>
+</svg>

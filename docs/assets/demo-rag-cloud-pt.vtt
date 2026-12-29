@@ -1,0 +1,34 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:10.000
+Apresentação · RAG Cloud GCP. Uma área de trabalho para consultar documentos com fontes verificáveis.
+
+00:00:10.000 --> 00:00:21.000
+Identidade · Conta de demonstração. O cadastro cria uma identidade local. O backend isola documentos e conversas por usuário.
+
+00:00:21.000 --> 00:00:32.000
+Ingestão · Biblioteca documental. A biblioteca recebe PDF, DOCX, TXT e Markdown e apresenta o estado dos documentos.
+
+00:00:32.000 --> 00:00:43.000
+Ingestão · Selecionar arquivo. O arquivo sintético contém uma política de acesso e orientações para revisar permissões.
+
+00:00:43.000 --> 00:00:55.000
+Ingestão · Documento indexado. Após o processamento local, a biblioteca mostra o estado do documento. Os trechos ficam disponíveis para consulta.
+
+00:00:55.000 --> 00:01:09.000
+Ingestão · Inspecionar trechos. O inspetor mostra as seções extraídas e a versão do modelo de embeddings registrada em cada trecho.
+
+00:01:09.000 --> 00:01:19.000
+Consulta · Nova conversa. A área de conversa permite perguntar sobre a base documental e selecionar uma categoria.
+
+00:01:19.000 --> 00:01:31.000
+Consulta · Pergunta documental. A pergunta procura orientações sobre autenticação de serviços no Cloud Run sem chaves estáticas.
+
+00:01:31.000 --> 00:01:48.000
+Consulta · Resposta com fontes. O modo local retorna texto dos trechos recuperados. Os cartões identificam as fontes usadas na resposta.
+
+00:01:48.000 --> 00:01:59.000
+Busca · Busca híbrida. A busca também pode ser consultada diretamente, com filtro de categoria e limite de resultados.
+
+00:01:59.000 --> 00:02:15.000
+Busca · Pontuações. Os resultados mostram pontuações vetoriais, textuais e a fusão RRF. Os valores dependem do corpus e do modelo.
