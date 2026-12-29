@@ -46,4 +46,4 @@ O custo estimado da API foi US$ 0,18 para 18 páginas processadas nas 15 requisi
 
 ## Próximas medições
 
-Antes de afirmar eficiência de ponta a ponta, amplie o corpus com perguntas revisadas, casos sem resposta e documentos de formatos variados. Meça fidelidade das respostas, latência p50/p95 e custo por pergunta com modelos reais, sob concorrência representativa. Qualquer execução faturável em GCP exige autorização específica.
+O [benchmark de respostas com Gemini](benchmark-gemini.md) mediu fidelidade aproximada, recusas, latência e custo estimado em 20 consultas sintéticas com modelos reais. Para ampliar a evidência, inclua perguntas revisadas, documentos de formatos variados e concorrência representativa. Qualquer execução faturável em GCP exige autorização específica.
