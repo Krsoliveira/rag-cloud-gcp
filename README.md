@@ -115,7 +115,7 @@ Para usar o Gemini no GCP, configure `GCP_VERTEX_GEMINI_LOCATION` em uma localiz
 
 ## Arquitetura
 
-![Fluxos de ingestão e consulta](docs/assets/fluxos-rag-v1.svg)
+![Arquitetura do RAG Cloud com os fluxos de ingestão e consulta](docs/assets/arquitetura-rag-v2.svg)
 
 O frontend acessa a API REST autenticada do backend. A camada de domínio define as portas, enquanto os adaptadores conectam persistência, armazenamento, fila e serviços de IA. No GCP, Document AI apoia a extração de layout e OCR quando necessário, e Vertex AI fornece embeddings e geração.
 
@@ -124,6 +124,10 @@ Consulte a [arquitetura detalhada](docs/architecture.md), o [ADR-0001](docs/adr/
 Para decisões e operação, consulte o [índice de ADRs](docs/adr/README.md), o [runbook](docs/runbook.md) e a [validação de qualidade](docs/validacao-qualidade.md).
 
 ## Demonstração visual
+
+[Assistir à demonstração local de 2 min 15 s](docs/assets/demo-rag-cloud.mp4) · [Legendas em português](docs/assets/demo-rag-cloud-pt.vtt) · [Artigo técnico](docs/artigo-rag-cloud.md) · [Post para publicação](docs/post-tecnico.md)
+
+O vídeo guiado, sem áudio, mostra a interface conectada ao backend local com dados sintéticos e adaptadores determinísticos.
 
 O GIF no início do README mostra a aplicação com PostgreSQL, adaptadores locais determinísticos e um documento fictício. As capturas abaixo usam documentos fictícios e respostas simuladas da API.
 
